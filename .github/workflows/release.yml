@@ -321,6 +321,9 @@ jobs:
         with:
           path: .vcpkg-cache
           key: vcpkg-wheel-${{ matrix.platform }}-${{ hashFiles('vcpkg.json', 'cmake/vcpkg_init.cmake') }}
+          # A dependency change still reuses the packages that did not change.
+          restore-keys: |
+            vcpkg-wheel-${{ matrix.platform }}-
 
       - name: Create the vcpkg cache directory
         shell: bash
@@ -331,12 +334,32 @@ jobs:
         with:
           output-dir: wheelhouse
 
+      # A wheel stamped with any other version means the pretended version did not reach
+      # the build, and a version on PyPI can never be replaced.
+      - name: Check the wheel version
+        shell: bash
+        env:
+          WHEEL_VERSION: ${{ needs.prepare.outputs.wheel_version }}
+        run: |
+          set -euo pipefail
+          for wheel in wheelhouse/*.whl; do
+            if [[ "$(basename "$wheel")" != "vanillapdf_cli-$WHEEL_VERSION-"* ]]; then
+              echo "::error::$wheel is not version $WHEEL_VERSION"
+              exit 1
+            fi
+          done
+
       - name: Upload wheel
         uses: actions/upload-artifact@v7
         with:
           name: wheel-${{ matrix.platform }}
           path: wheelhouse/*.whl
           if-no-files-found: error
+
+  # No sdist is published: building from source bootstraps vcpkg and fetches vanillapdf
+  # from git at install time, which needs a C++ toolchain and network access. It would
+  # only be used on platforms without a wheel, where pip's "no matching distribution"
+  # is a better answer than a long build that likely fails.
 
   # Stage the wheels on TestPyPI before anything public happens. A re-run skips the
   # files TestPyPI already has.
@@ -361,11 +384,12 @@ jobs:
           merge-multiple: true
 
       - name: Publish to TestPyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@v1.14.3
         with:
           repository-url: https://test.pypi.org/legacy/
           packages-dir: wheelhouse
           skip-existing: true
+          print-hash: true
 
   # Create the GitHub release as a *draft*. The tag is deliberately not created here:
   # publishing the draft, after the production gate, is what creates it. The "Protected
@@ -527,6 +551,7 @@ jobs:
           merge-multiple: true
 
       - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@v1.14.3
         with:
           packages-dir: wheelhouse
+          print-hash: true
