@@ -11,7 +11,7 @@ Download the archive for your platform, extract it, and run `vanillapdf-cli`.
 |----------|---------------|-----------------|
 | Linux | x64, arm64 | glibc 2.34: Ubuntu 22.04, Debian 12, RHEL/Rocky 9 |
 | Windows | x64, arm64 | |
-| macOS | x64, arm64 | macOS 14 |
+| macOS | x64, arm64 | macOS 15 |
 
 Older Linux distributions (Ubuntu 20.04, RHEL/Rocky 8) are not supported by the
 prebuilt archives. Build from source there.
