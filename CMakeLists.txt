@@ -117,13 +117,21 @@ endif()
 # Install
 include(GNUInstallDirs)
 
-install(TARGETS vanillapdf-cli
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-)
+# A wheel (pyproject.toml) carries the binary as a script, which pip puts on PATH.
+# LICENSE and NOTICE.md go in through license-files, so nothing else is installed.
+if(SKBUILD)
+    install(TARGETS vanillapdf-cli
+        RUNTIME DESTINATION ${SKBUILD_SCRIPTS_DIR}
+    )
+else()
+    install(TARGETS vanillapdf-cli
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
 
-install(FILES LICENSE NOTICE.md README.md
-    DESTINATION ${CMAKE_INSTALL_DOCDIR}
-)
+    install(FILES LICENSE NOTICE.md README.md
+        DESTINATION ${CMAKE_INSTALL_DOCDIR}
+    )
+endif()
 
 # Packaging
 set(CPACK_PACKAGE_NAME "vanillapdf")

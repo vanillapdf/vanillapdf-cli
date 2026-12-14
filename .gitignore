@@ -20,3 +20,8 @@ Thumbs.db
 
 # Sphinx documentation build
 docs/_build/
+
+# Python wheels (pyproject.toml)
+wheelhouse/
+dist/
+.vcpkg-cache/

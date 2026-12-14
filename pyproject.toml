@@ -1,0 +1,87 @@
+[project]
+name = "vanillapdf-cli"
+dynamic = ["version"]
+description = "Command-line toolkit for PDF processing, validation and digital signatures"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE.md"]
+authors = [
+  { name = "Vanilla.PDF Labs", email = "info@vanillapdf.com" }
+]
+keywords = ["pdf", "cli", "merge", "split", "encrypt", "sign", "digital-signature", "validate"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: C++",
+    "Topic :: Office/Business",
+    "Topic :: Utilities",
+]
+
+[project.urls]
+Homepage = "https://vanillapdf.com"
+Documentation = "https://vanillapdf.readthedocs.io/projects/cli/"
+Repository = "https://github.com/vanillapdf/vanillapdf-cli"
+Issues = "https://github.com/vanillapdf/vanillapdf-cli/issues"
+Changelog = "https://github.com/vanillapdf/vanillapdf-cli/blob/main/CHANGELOG.md"
+
+[build-system]
+requires = ["scikit-build-core>=1.0", "setuptools-scm>=9"]
+build-backend = "scikit_build_core.build"
+
+[tool.scikit-build]
+# The wheel holds only the native binary, installed as a script (see CMakeLists.txt),
+# so one wheel per platform serves every Python 3.
+wheel.py-api = "py3"
+wheel.packages = []
+cmake.build-type = "Release"
+
+[tool.scikit-build.cmake.define]
+BUILD_SHARED_LIBS = "OFF"
+
+# Windows links the static CRT, like the release archives (ci-windows-static presets).
+[[tool.scikit-build.overrides]]
+if.platform-system = "^win32"
+if.platform-machine = "^AMD64$"
+inherit.cmake.define = "append"
+cmake.define.VCPKG_TARGET_TRIPLET = "x64-windows-static"
+cmake.define.VANILLAPDF_USE_STATIC_CRT = "ON"
+
+[[tool.scikit-build.overrides]]
+if.platform-system = "^win32"
+if.platform-machine = "^ARM64$"
+inherit.cmake.define = "append"
+cmake.define.VCPKG_TARGET_TRIPLET = "arm64-windows-static"
+cmake.define.VANILLAPDF_USE_STATIC_CRT = "ON"
+
+# Version from git tags. The release workflow builds before the tag exists and sets
+# SETUPTOOLS_SCM_PRETEND_VERSION_FOR_VANILLAPDF_CLI instead.
+[[tool.dynamic-metadata]]
+provider = "scikit_build_core.metadata.setuptools_scm"
+
+[tool.setuptools_scm]
+version_scheme = "guess-next-dev"
+# PyPI rejects local versions (+g<hash>).
+local_scheme = "no-local-version"
+
+[tool.cibuildwheel]
+# The wheel does not depend on the Python version, so build it once per platform.
+build = "cp313-*"
+skip = "*-musllinux_*"
+archs = ["native"]
+build-verbosity = 1
+test-command = [
+  "vanillapdf-cli --version",
+  "vanillapdf-cli info {project}/tests/fixtures/minimal.pdf",
+]
+
+[tool.cibuildwheel.linux]
+# What vcpkg needs to build OpenSSL and the other dependencies in the manylinux image.
+before-all = "yum install -y zip unzip tar curl perl perl-IPC-Cmd ninja-build"
+
+[tool.cibuildwheel.macos]
+environment = { MACOSX_DEPLOYMENT_TARGET = "14.0" }
