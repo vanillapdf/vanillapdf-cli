@@ -715,7 +715,7 @@ void register_sign(CLI::App& app, int& exit_code) {
         ->required()
         ->check(CLI::ExistingFile);
     add_command->add_option("-p,--password", add_options->password, "Key file password");
-    add_command->add_option("--digest", add_options->digest, "Message digest algorithm for signing (default: sha256)")
+    add_command->add_option("--digest", add_options->digest, "Message digest algorithm for signing (default: sha256; Ed25519 keys require sha512)")
         ->check(CLI::IsMember({"md2", "md4", "md5", "sha1", "sha224", "sha256",
             "sha384", "sha512", "mdc2", "ripemd160", "whirlpool"}));
     add_command->add_option("--name", add_options->name, "Signer name recorded in the signature");

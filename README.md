@@ -16,7 +16,7 @@
 
 - 📄 **Inspect & transform** — read and write metadata, merge, split, rotate, delete and insert pages, compress
 - 🔒 **Encrypt & decrypt** — AES-256 *(or 128/RC4)* with permissions and passwords
-- 🔏 **Sign & verify** — apply and validate digital signatures with RSA or ECDSA keys from PKCS#12 files
+- 🔏 **Sign & verify** — apply and validate digital signatures with RSA, ECDSA or Ed25519 keys (`--digest sha512`) from PKCS#12 files
 - 🩺 **Validate structure** — walk the xref/trailer and report malformed files
 
 ## Install
@@ -26,7 +26,7 @@
 | Platform | Architectures | Requires |
 |----------|---------------|----------|
 | Linux | x64, arm64 | glibc 2.34+ |
-| macOS | x64, arm64 | macOS 14+ |
+| macOS | x64, arm64 | macOS 15+ |
 | Windows | x64, arm64 | Windows 10+ |
 
 **From source**, with CMake 3.20+ and a C++17 compiler (vcpkg is bootstrapped and vanillapdf fetched automatically):

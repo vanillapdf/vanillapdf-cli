@@ -7,11 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `sign add` accepts Ed25519 keys from PKCS#12 files, with `--digest sha512`.
+
 ### Changed
 
 - Release archives contain only the CLI: the binary, `LICENSE`, `NOTICE.md`, and
   `README.md`, without the vanillapdf library, headers, or CMake config.
 - Linux archives are built on Rocky 9 and run on glibc 2.34 or newer.
+- Built against vanillapdf 2.4.0-alpha.2 (previously 2.3.0).
+- macOS archives require macOS 15 or newer (previously macOS 14), matching
+  vanillapdf 2.4.
+- The deb and rpm packages are named `vanillapdf-cli` (previously `vanillapdf`)
+  and require `libvanillapdf` 2.4.0 or newer.
 - Dependencies updated to vcpkg 2026.10.16, including OpenSSL 3.6.5.
 - Release SBOMs list the libraries linked into the binaries.
 

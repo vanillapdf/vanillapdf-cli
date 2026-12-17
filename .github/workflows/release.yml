@@ -151,9 +151,9 @@ jobs:
             image: ghcr.io/vanillapdf/vanillapdf-rockylinux-arm64v8:9
             preset: ci
             cpack_gen: TGZ
-          - name: win.2022-x64-static
+          - name: win.2025-x64-static
             platform: windows-x64
-            os: windows-2022
+            os: windows-2025
             preset: ci-windows-static
             cpack_gen: ZIP
           - name: win.11-arm64-static
@@ -166,13 +166,13 @@ jobs:
             os: macos-26
             preset: ci
             cpack_gen: TGZ
-            macos_deployment_target: "14.0"
+            macos_deployment_target: "15.0"
           - name: osx.26-x64
             platform: macos-x64
             os: macos-26-intel
             preset: ci
             cpack_gen: TGZ
-            macos_deployment_target: "14.0"
+            macos_deployment_target: "15.0"
 
     steps:
       - uses: actions/checkout@v7
