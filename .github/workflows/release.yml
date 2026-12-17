@@ -20,6 +20,7 @@ on:
       - ".github/workflows/release.yml"
       - "scripts/generate_sbom.py"
       - "scripts/verify_package.sh"
+      - "pyproject.toml"
 
 permissions: {}
 
@@ -37,6 +38,7 @@ jobs:
     outputs:
       tag: ${{ steps.parse.outputs.tag }}
       version: ${{ steps.parse.outputs.version }}
+      wheel_version: ${{ steps.parse.outputs.wheel_version }}
       prerelease: ${{ steps.parse.outputs.prerelease }}
       is_latest: ${{ steps.parse.outputs.is_latest }}
       dry_run: ${{ steps.parse.outputs.dry_run }}
@@ -107,6 +109,8 @@ jobs:
           {
             echo "tag=$TAG"
             echo "version=$VERSION"
+            # PEP 440 form for the wheels: v0.1.0-rc.2 -> 0.1.0rc2
+            echo "wheel_version=$(sed -E 's/^v//; s/-alpha\./a/; s/-beta\./b/; s/-rc\./rc/' <<< "$TAG")"
             echo "prerelease=$PRERELEASE"
             echo "is_latest=$IS_LATEST"
             echo "dry_run=$DRY_RUN"
@@ -274,6 +278,119 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: bash scripts/verify_package.sh dist/vanillapdf-cli-*.tar.gz "$VERSION" tests/fixtures/minimal.pdf
 
+  # PyPI wheels, built by cibuildwheel as in vanillapdf.py (configured in pyproject.toml).
+  # auditwheel and delocate take the platform tags from the binaries, and each wheel is
+  # installed and run before it is uploaded.
+  wheels:
+    name: Wheel (${{ matrix.platform }})
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    env:
+      # The tag does not exist yet, so setuptools-scm is told the version.
+      SETUPTOOLS_SCM_PRETEND_VERSION_FOR_VANILLAPDF_CLI: ${{ needs.prepare.outputs.wheel_version }}
+      VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/.vcpkg-cache,readwrite
+      VCPKG_DISABLE_METRICS: 1
+      # Linux builds run in a manylinux container, which sees the checkout at /project.
+      CIBW_ENVIRONMENT_PASS_LINUX: SETUPTOOLS_SCM_PRETEND_VERSION_FOR_VANILLAPDF_CLI VCPKG_DISABLE_METRICS
+      CIBW_ENVIRONMENT_LINUX: VCPKG_BINARY_SOURCES='clear;files,/project/.vcpkg-cache,readwrite'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x64
+            os: ubuntu-24.04
+          - platform: linux-arm64
+            os: ubuntu-24.04-arm
+          - platform: windows-x64
+            os: windows-2022
+          - platform: windows-arm64
+            os: windows-11-arm
+          - platform: macos-arm64
+            os: macos-26
+          - platform: macos-x64
+            os: macos-26-intel
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cache vcpkg
+        uses: actions/cache@v6
+        with:
+          path: .vcpkg-cache
+          key: vcpkg-wheel-${{ matrix.platform }}-${{ hashFiles('vcpkg.json', 'cmake/vcpkg_init.cmake') }}
+          # A dependency change still reuses the packages that did not change.
+          restore-keys: |
+            vcpkg-wheel-${{ matrix.platform }}-
+
+      - name: Create the vcpkg cache directory
+        shell: bash
+        run: mkdir -p .vcpkg-cache
+
+      - name: Build wheel
+        uses: pypa/cibuildwheel@v4.3.5
+        with:
+          output-dir: wheelhouse
+
+      # A wheel stamped with any other version means the pretended version did not reach
+      # the build, and a version on PyPI can never be replaced.
+      - name: Check the wheel version
+        shell: bash
+        env:
+          WHEEL_VERSION: ${{ needs.prepare.outputs.wheel_version }}
+        run: |
+          set -euo pipefail
+          for wheel in wheelhouse/*.whl; do
+            if [[ "$(basename "$wheel")" != "vanillapdf_cli-$WHEEL_VERSION-"* ]]; then
+              echo "::error::$wheel is not version $WHEEL_VERSION"
+              exit 1
+            fi
+          done
+
+      - name: Upload wheel
+        uses: actions/upload-artifact@v7
+        with:
+          name: wheel-${{ matrix.platform }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error
+
+  # No sdist is published: building from source bootstraps vcpkg and fetches vanillapdf
+  # from git at install time, which needs a C++ toolchain and network access. It would
+  # only be used on platforms without a wheel, where pip's "no matching distribution"
+  # is a better answer than a long build that likely fails.
+
+  # Stage the wheels on TestPyPI before anything public happens. A re-run skips the
+  # files TestPyPI already has.
+  testpypi:
+    name: Publish to TestPyPI
+    needs: [prepare, wheels]
+    if: needs.prepare.outputs.dry_run == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/vanillapdf-cli/
+    permissions:
+      id-token: write  # trusted publishing
+
+    steps:
+      - name: Download wheels
+        uses: actions/download-artifact@v8
+        with:
+          path: wheelhouse
+          pattern: wheel-*
+          merge-multiple: true
+
+      - name: Publish to TestPyPI
+        uses: pypa/gh-action-pypi-publish@v1.14.3
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          packages-dir: wheelhouse
+          skip-existing: true
+          print-hash: true
+
   # Create the GitHub release as a *draft*. The tag is deliberately not created here:
   # publishing the draft, after the production gate, is what creates it. The "Protected
   # release tags" ruleset forbids deleting a tag, so everything that can fail has to
@@ -281,7 +398,7 @@ jobs:
   # which can be deleted or picked up by a re-run.
   draft:
     name: Create draft release
-    needs: [prepare, build, portability]
+    needs: [prepare, build, portability, testpypi]
     if: needs.prepare.outputs.dry_run == 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -410,3 +527,31 @@ jobs:
             -f tag_name="$TAG" \
             -F draft=false \
             -f make_latest="$IS_LATEST"
+
+  # Upload to PyPI only once the release is public: a version on PyPI can never be
+  # replaced. Trusted publishing binds PyPI to this workflow file and the pypi
+  # environment, so no API token is stored; rename neither without updating PyPI.
+  pypi:
+    name: Publish to PyPI
+    needs: [prepare, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: pypi
+      url: https://pypi.org/project/vanillapdf-cli/
+    permissions:
+      id-token: write  # trusted publishing
+
+    steps:
+      - name: Download wheels
+        uses: actions/download-artifact@v8
+        with:
+          path: wheelhouse
+          pattern: wheel-*
+          merge-multiple: true
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@v1.14.3
+        with:
+          packages-dir: wheelhouse
+          print-hash: true
