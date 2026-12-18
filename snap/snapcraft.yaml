@@ -42,4 +42,4 @@ parts:
       - share/doc/vanillapdf-cli
     override-build: |
       craftctl default
-      craftctl set-version "$("$CRAFT_PART_INSTALL/bin/vanillapdf-cli" --version)"
+      craftctl set version="$("$CRAFT_PART_INSTALL/bin/vanillapdf-cli" --version)"
