@@ -18,6 +18,7 @@ vanillapdf-cli is a cross-platform command-line tool for working with PDF docume
 | [`rotate`](commands/rotate.md) | Rotate pages by 90 / 180 / 270 degrees |
 | [`compress`](commands/compress.md) | Compress and optimise a PDF |
 | [`encrypt add` / `remove`](commands/encrypt.md) | Add or remove password encryption |
+| [`extract-text`](commands/extract-text.md) | Extract text, optionally with positions as JSON |
 | [`sign add` / `list` / `verify`](commands/sign.md) | Apply, list and verify digital signatures |
 | [`validate`](commands/validate.md) | Validate PDF file structure |
 
@@ -64,6 +65,7 @@ commands/pages
 commands/rotate
 commands/compress
 commands/encrypt
+commands/extract-text
 commands/sign
 commands/validate
 ```

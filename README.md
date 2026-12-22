@@ -77,6 +77,7 @@ Each command links to its reference page, with every option explained and more e
 | [`rotate`](https://vanillapdf.readthedocs.io/projects/cli/en/latest/commands/rotate.html) | Rotate pages by 90 / 180 / 270 degrees |
 | [`compress`](https://vanillapdf.readthedocs.io/projects/cli/en/latest/commands/compress.html) | Compress and optimise a PDF |
 | [`encrypt add` / `remove`](https://vanillapdf.readthedocs.io/projects/cli/en/latest/commands/encrypt.html) | Add or remove password encryption (AES-256 by default) |
+| [`extract-text`](https://vanillapdf.readthedocs.io/projects/cli/en/latest/commands/extract-text.html) | Extract text, optionally with positions as JSON |
 | [`sign add` / `list` / `verify`](https://vanillapdf.readthedocs.io/projects/cli/en/latest/commands/sign.html) | Apply, list and verify digital signatures |
 | [`validate`](https://vanillapdf.readthedocs.io/projects/cli/en/latest/commands/validate.html) | Validate PDF file structure |
 
@@ -86,7 +87,7 @@ Runnable workflow scripts (batch merge, compress, sign/verify, validate) live in
 
 ## Limitations
 
-vanillapdf-cli operates on **PDF document structure**. It is not a renderer: it does not rasterize pages, display PDFs, or perform OCR. Pair it with a renderer for viewing or text extraction, and use this tool for the structural operations around it.
+vanillapdf-cli operates on **PDF document structure**. It is not a renderer: it does not rasterize pages, display PDFs, or perform OCR. Pair it with a renderer for viewing, and use this tool for the structural operations around it.
 
 Not yet supported:
 

@@ -1,0 +1,15 @@
+{
+  "pages": [
+    {
+      "page": 1,
+      "width": 200,
+      "height": 300,
+      "rotation": 90,
+      "text": "upright when turned\nsecond\n",
+      "spans": [
+        {"text": "upright when turned", "x": 20, "y": 30.4, "width": 106.06, "height": 12, "font": "Helvetica", "size": 12},
+        {"text": "second", "x": 20, "y": 50.4, "width": 38.69, "height": 12, "font": "Helvetica", "size": 12}
+      ]
+    }
+  ]
+}

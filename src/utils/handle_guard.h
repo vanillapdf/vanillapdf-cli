@@ -114,14 +114,32 @@ using XrefUsedEntryGuard = HandleGuard<XrefUsedEntryHandle, XrefUsedEntry_Releas
 using ObjectGuard = HandleGuard<ObjectHandle, Object_Release>;
 using NameObjectGuard = HandleGuard<NameObjectHandle, NameObject_Release>;
 using IntegerObjectGuard = HandleGuard<IntegerObjectHandle, IntegerObject_Release>;
+using RealObjectGuard = HandleGuard<RealObjectHandle, RealObject_Release>;
+using ArrayObjectGuard = HandleGuard<ArrayObjectHandle, ArrayObject_Release>;
+using StreamObjectGuard = HandleGuard<StreamObjectHandle, StreamObject_Release>;
 using DictionaryObjectGuard = HandleGuard<DictionaryObjectHandle, DictionaryObject_Release>;
 using StringObjectGuard = HandleGuard<StringObjectHandle, StringObject_Release>;
 using LiteralStringObjectGuard = HandleGuard<LiteralStringObjectHandle, LiteralStringObject_Release>;
 using HexadecimalStringObjectGuard = HandleGuard<HexadecimalStringObjectHandle, HexadecimalStringObject_Release>;
 using IndirectReferenceObjectGuard = HandleGuard<IndirectReferenceObjectHandle, IndirectReferenceObject_Release>;
 
-// Buffers
+// Buffers and streams
 using BufferGuard = HandleGuard<BufferHandle, Buffer_Release>;
+using InputStreamGuard = HandleGuard<InputStreamHandle, InputStream_Release>;
+using InputOutputStreamGuard = HandleGuard<InputOutputStreamHandle, InputOutputStream_Release>;
+
+// Page contents
+using ContentParserGuard = HandleGuard<ContentParserHandle, ContentParser_Release>;
+using ContentInstructionCollectionGuard = HandleGuard<ContentInstructionCollectionHandle, ContentInstructionCollection_Release>;
+using ContentInstructionGuard = HandleGuard<ContentInstructionHandle, ContentInstruction_Release>;
+using ContentObjectGuard = HandleGuard<ContentObjectHandle, ContentObject_Release>;
+using ContentObjectTextGuard = HandleGuard<ContentObjectTextHandle, ContentObjectText_Release>;
+using ContentOperationGuard = HandleGuard<ContentOperationHandle, ContentOperation_Release>;
+using ContentOperatorGuard = HandleGuard<ContentOperatorHandle, ContentOperator_Release>;
+using ContentOperationGenericGuard = HandleGuard<ContentOperationGenericHandle, ContentOperationGeneric_Release>;
+using ContentOperationTextFontGuard = HandleGuard<ContentOperationTextFontHandle, ContentOperationTextFont_Release>;
+using ContentOperationTextShowGuard = HandleGuard<ContentOperationTextShowHandle, ContentOperationTextShow_Release>;
+using ContentOperationTextShowArrayGuard = HandleGuard<ContentOperationTextShowArrayHandle, ContentOperationTextShowArray_Release>;
 
 // Interactive forms and signatures
 using InteractiveFormGuard = HandleGuard<InteractiveFormHandle, InteractiveForm_Release>;

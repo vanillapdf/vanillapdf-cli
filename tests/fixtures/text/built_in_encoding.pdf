@@ -1,0 +1,45 @@
+%PDF-1.7
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Contents 4 0 R 
+/Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /ABCDEF+Custom /FirstChar 12 /LastChar 12 /Widths [556]
+/FontDescriptor << /Type /FontDescriptor /FontName /ABCDEF+Custom /Flags 4 /FontFile 5 0 R >> >> >>  >> >>
+endobj
+4 0 obj
+<< /Length 35  >>
+stream
+BT /F1 12 Tf 20 150 Td <0C61> Tj ET
+endstream
+endobj
+5 0 obj
+<< /Length 147 /Length1 147 /Length2 0 /Length3 0 >>
+stream
+%!PS-AdobeFont-1.0: Custom
+/Encoding 256 array
+0 1 255 {1 index exch /.notdef put} for
+dup 12 /fi put
+dup 97 /a put
+readonly def
+currentfile eexec
+
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000437 00000 n 
+0000000523 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+756
+%%EOF

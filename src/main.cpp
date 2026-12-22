@@ -6,6 +6,7 @@
 
 #include <CLI/CLI.hpp>
 
+#include <exception>
 #include <iostream>
 #include <map>
 #include <string>
@@ -82,6 +83,7 @@ int main(int argc, char** argv) {
     vanillapdf::cli::register_rotate(app, exit_code);
     vanillapdf::cli::register_compress(app, exit_code);
     vanillapdf::cli::register_encrypt(app, exit_code);
+    vanillapdf::cli::register_extract_text(app, exit_code);
     vanillapdf::cli::register_sign(app, exit_code);
     vanillapdf::cli::register_validate(app, exit_code);
 
@@ -101,6 +103,10 @@ int main(int argc, char** argv) {
         vanillapdf::cli::report_error(ex);
         return vanillapdf::cli::VANILLAPDF_CLI_ERROR_FAILURE;
     } catch (const vanillapdf::cli::PageRangeException& ex) {
+        vanillapdf::cli::report_error(ex);
+        return vanillapdf::cli::VANILLAPDF_CLI_ERROR_FAILURE;
+    } catch (const std::exception& ex) {
+        // Running out of memory, for example, must not look like a crash
         vanillapdf::cli::report_error(ex);
         return vanillapdf::cli::VANILLAPDF_CLI_ERROR_FAILURE;
     }

@@ -3,16 +3,83 @@ find_package(GTest CONFIG REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
 include(GoogleTest)
 
-add_executable(unit_tests
-    unit/json_test.cpp
-    unit/page_range_test.cpp
+# The parts of the text extraction that do not use the C API, so that tests can build
+# them without vanillapdf
+set(TEXT_PARSER_SOURCES
+    ${CMAKE_SOURCE_DIR}/src/text/content/matrix.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/content/page_text.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/content/text_renderer.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/fonts/advance_map.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/fonts/byte_reader.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/fonts/cff_charset.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/fonts/cff_dictionary_reader.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/fonts/cff_font_program.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/fonts/cff_index.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/fonts/cff_strings_data.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/fonts/cff_top_dictionary.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/fonts/character_code.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/fonts/cid_map.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/fonts/cmap.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/fonts/cmap_parser.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/fonts/cmap_tokenizer.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/fonts/codespace.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/fonts/encoding_tables.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/fonts/encoding_tables_data.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/fonts/font_metrics.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/fonts/font_metrics_data.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/fonts/glyph_list.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/fonts/glyph_list_data.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/fonts/predefined_cmaps.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/fonts/type1_font_program.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/fonts/unicode_map.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/layout/character_grid.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/layout/duplicate_glyph_filter.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/layout/glyph_transition.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/layout/physical_layout_formatter.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/layout/reading_order_formatter.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/layout/segment_builder.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/layout/span_builder.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/layout/text_glyph.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/layout/text_line.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/layout/text_row.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/output/json_text_writer.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/output/plain_text_writer.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/output/text_writer_base.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/json.cpp
+    ${CMAKE_SOURCE_DIR}/src/utils/number_utils.cpp
+    ${CMAKE_SOURCE_DIR}/src/utils/unicode_utils.cpp
+)
+
+add_executable(unit_tests
+    unit/cff_test.cpp
+    unit/cmap_parser_test.cpp
+    unit/cmap_test.cpp
+    unit/cmap_tokenizer_test.cpp
+    unit/code_maps_test.cpp
+    unit/codespace_test.cpp
+    unit/font_program_test.cpp
+    unit/json_test.cpp
+    unit/layout_parts_test.cpp
+    unit/layout_test.cpp
+    unit/math_utils_test.cpp
+    unit/number_utils_test.cpp
+    unit/page_range_test.cpp
+    unit/predefined_cmaps_test.cpp
+    unit/text_renderer_test.cpp
+    unit/text_tables_test.cpp
+    unit/text_writer_test.cpp
+    unit/unicode_utils_test.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/page_range.cpp
+    ${TEXT_PARSER_SOURCES}
 )
 target_link_libraries(unit_tests PRIVATE GTest::gtest_main fmt::fmt nlohmann_json::nlohmann_json)
 target_include_directories(unit_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 vanillapdf_cli_configure_msvc_runtime(unit_tests)
 gtest_discover_tests(unit_tests)
+
+if(VANILLAPDF_CLI_ENABLE_FUZZING)
+    add_subdirectory(fuzz)
+endif()
 
 # CLI integration tests using CTest.
 #
@@ -51,5 +118,6 @@ include(${CMAKE_CURRENT_LIST_DIR}/cmake/pages.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/rotate.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/compress.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/encrypt.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/cmake/extract_text.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/sign.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/validate.cmake)

@@ -1,0 +1,3 @@
+Item                             Price
+Tea                              3.50
+Coffee                           4.20
