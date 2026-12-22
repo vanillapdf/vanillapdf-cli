@@ -9,7 +9,7 @@ committed:
   glyphlist.txt, zapfdingbats.txt   https://github.com/adobe-type-tools/agl-aglfn
   *.afm (the 14 standard fonts)     Core14_AFMs.zip from Adobe's font tech notes
 
-The output directory defaults to src/text. The licences of the sources are
+The output directory defaults to src/text/fonts. The licences of the sources are
 reproduced in NOTICE.md.
 """
 
@@ -139,8 +139,8 @@ def write(path, text):
 
 def source(header, notice, includes, body):
     lines = "".join(f'#include "{include}"\n' for include in includes)
-    return (f"{header}{notice}\n{lines}\nnamespace vanillapdf {{\nnamespace cli {{\n\n"
-            f"{body}\n}} // cli\n}} // vanillapdf\n")
+    return (f"{header}{notice}\n{lines}\nnamespace vanillapdf {{\nnamespace cli {{\nnamespace text {{\n\n"
+            f"{body}\n}} // text\n}} // cli\n}} // vanillapdf\n")
 
 
 def glyph_table(symbol, glyphs):
@@ -173,7 +173,7 @@ def main():
         sys.exit(1)
 
     source_directory = Path(sys.argv[1])
-    output = Path(sys.argv[2]) if len(sys.argv) == 3 else Path(__file__).parent.parent / "src" / "text"
+    output = Path(sys.argv[2]) if len(sys.argv) == 3 else Path(__file__).parent.parent / "src" / "text" / "fonts"
 
     glyphs = read_glyph_list(source_directory / "glyphlist.txt")
     dingbats = read_glyph_list(source_directory / "zapfdingbats.txt")
@@ -181,7 +181,7 @@ def main():
         sys.exit("A glyph list entry has more than 4 code points")
 
     write(output / "glyph_list_data.cpp", source(
-        HEADER, AGL_NOTICE, ["text/glyph_list_data.h"],
+        HEADER, AGL_NOTICE, ["text/fonts/glyph_list_data.h"],
         glyph_table("ADOBE_GLYPH_LIST", glyphs) + "\n" + glyph_table("ZAPF_DINGBATS_GLYPH_LIST", dingbats)))
 
     standard, latin_widths = read_afm(source_directory / "Times-Roman.afm")
@@ -203,7 +203,7 @@ def main():
     mac_expert = {code: name for code, name in enumerate(MAC_EXPERT.split(), 32) if name != "-"}
 
     write(output / "encoding_tables_data.cpp", source(
-        HEADER, AFM_NOTICE.format(what="character codes"), ["text/encoding_tables_data.h"],
+        HEADER, AFM_NOTICE.format(what="character codes"), ["text/fonts/encoding_tables_data.h"],
         "\n".join([
             encoding_table("STANDARD_ENCODING", standard),
             encoding_table("WIN_ANSI_ENCODING", win_ansi),
@@ -228,7 +228,7 @@ def main():
                    "const std::size_t LATIN_GLYPH_WIDTHS_SIZE = "
                    "sizeof(LATIN_GLYPH_WIDTHS) / sizeof(LATIN_GLYPH_WIDTHS[0]);\n")
     write(output / "font_metrics_data.cpp", source(
-        HEADER, AFM_NOTICE.format(what="glyph widths"), ["text/font_metrics_data.h"],
+        HEADER, AFM_NOTICE.format(what="glyph widths"), ["text/fonts/font_metrics_data.h"],
         "\n".join([
             latin_table,
             width_table("SYMBOL_GLYPH_WIDTHS", symbol_widths),

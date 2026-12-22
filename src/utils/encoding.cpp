@@ -1,7 +1,7 @@
 #include "utils/encoding.h"
 #include "utils/error.h"
 #include "utils/handle_guard.h"
-#include "utils/unicode.h"
+#include "utils/unicode_utils.h"
 
 #include <cstdint>
 #include <stdexcept>
@@ -34,7 +34,7 @@ std::string to_string_utf8(StringObjectHandle* string_object) {
                     "Failed to decode PDFDocEncoding character");
 
                 auto code_point_converted = static_cast<char32_t>(code_point);
-                append_utf8(code_point_converted, result);
+                UnicodeUtils::AppendUTF8(code_point_converted, result);
             }
 
             break;
@@ -46,8 +46,8 @@ std::string to_string_utf8(StringObjectHandle* string_object) {
 
             size_t position = 0;
             while (position + 1 < payload.size()) {
-                auto code_point = read_utf16be_code_point(payload, position);
-                append_utf8(code_point, result);
+                auto code_point = UnicodeUtils::ReadUTF16CodePoint(payload, position);
+                UnicodeUtils::AppendUTF8(code_point, result);
             }
 
             break;
