@@ -28,6 +28,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `sign verify` exits with 1 when a signature is not valid, including one with an
+  untrusted certificate. It used to exit with 0.
+- `sign verify` shows whether a signature covers the whole document, and warns when
+  the document was changed after the last signature.
+- `sign verify` reports a signature with an invalid byte range as invalid, and still
+  checks the other ones.
+- `sign verify` and `sign list` no longer fail on documents without a form.
 - `metadata set` with an empty value, such as `--title ""`, removes the field
   again. With CLI11 2.7 it silently left the field unchanged.
 
