@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -36,6 +37,16 @@ public:
     static std::u32string DecodeUTF16(std::string_view data);
 
     /**
+     * @brief Appends a code point encoded as UTF-16BE. Invalid values are written as U+FFFD.
+     */
+    static void AppendUTF16(char32_t code_point, std::string& output);
+
+    /**
+     * @brief Decodes UTF-8, or returns no value when any part of it is invalid.
+     */
+    static std::optional<std::u32string> DecodeUTF8(std::string_view text);
+
+    /**
      * @brief Appends a code point encoded as UTF-8. Invalid values are written as U+FFFD.
      */
     static void AppendUTF8(char32_t code_point, std::string& output);
@@ -61,9 +72,13 @@ private:
     };
 
     static std::uint16_t ReadUTF16Unit(std::string_view data, std::size_t position);
+    static void AppendUTF16Unit(char32_t unit, std::string& output);
 
     // The length of the UTF-8 sequence at the start of the text, or 0 if it is invalid
     static std::size_t GetUTF8SequenceLength(std::string_view text);
+
+    // Read the UTF-8 sequence at the start of the text. Returns its length, or 0 if it is invalid.
+    static std::size_t ReadUTF8Sequence(std::string_view text, char32_t& code_point);
 };
 
 } // cli

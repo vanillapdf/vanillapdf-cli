@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `metadata set` and `sign add` write text outside ASCII, such as `José`, so that PDF
+  readers show it correctly. On Windows, this no longer depends on the regional settings.
 - `metadata set` with an empty value, such as `--title ""`, removes the field
   again. With CLI11 2.7 it silently left the field unchanged.
 
