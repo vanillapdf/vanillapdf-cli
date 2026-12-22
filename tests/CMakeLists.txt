@@ -75,6 +75,10 @@ target_include_directories(unit_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 vanillapdf_cli_configure_msvc_runtime(unit_tests)
 gtest_discover_tests(unit_tests)
 
+if(VANILLAPDF_CLI_ENABLE_FUZZING)
+    add_subdirectory(fuzz)
+endif()
+
 # CLI integration tests using CTest.
 #
 # Per-command tests live in cmake/<command>.cmake and are included below. Shared

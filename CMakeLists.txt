@@ -22,6 +22,9 @@ option(VANILLAPDF_CLI_EXTERNAL_FMT "Use fmt from the system or a package manager
 # before vcpkg_init so GoogleTest is only requested from vcpkg when enabled.
 option(VANILLAPDF_CLI_ENABLE_TESTS "Build tests" OFF)
 
+# Fuzz tests of the font parsers, see tests/fuzz. Requires VANILLAPDF_CLI_ENABLE_TESTS.
+option(VANILLAPDF_CLI_ENABLE_FUZZING "Build fuzz tests (requires Clang or Visual Studio)" OFF)
+
 include(cmake/vcpkg_init.cmake)
 
 project(vanillapdf-cli
