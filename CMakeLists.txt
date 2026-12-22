@@ -87,6 +87,8 @@ add_executable(vanillapdf-cli
     src/text/encoding_tables.cpp
     src/text/encoding_tables_data.h
     src/text/encoding_tables_data.cpp
+    src/text/font.h
+    src/text/font.cpp
     src/text/font_metrics.h
     src/text/font_metrics.cpp
     src/text/font_metrics_data.h
@@ -95,6 +97,8 @@ add_executable(vanillapdf-cli
     src/text/glyph_list.cpp
     src/text/glyph_list_data.h
     src/text/glyph_list_data.cpp
+    src/text/pdf_object.h
+    src/text/pdf_object.cpp
 )
 
 target_link_libraries(vanillapdf-cli PRIVATE
