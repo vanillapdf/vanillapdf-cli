@@ -78,3 +78,16 @@ add_test(NAME cli_sign_add_metadata_roundtrip
 set_tests_properties(cli_sign_add_metadata_roundtrip PROPERTIES
     FIXTURES_REQUIRED SIGNED_META
     PASS_REGULAR_EXPRESSION "Name: Jane Smith")
+
+# Text outside ASCII
+add_test(NAME cli_sign_add_unicode
+    COMMAND vanillapdf-cli sign add "${CLI_FIXTURES}/minimal.pdf"
+            -o "${CMAKE_BINARY_DIR}/test_sign_unicode.pdf" -k "${SIGN_TEST_KEY}"
+            --name "José" --reason "日本語" --location "Köln")
+set_tests_properties(cli_sign_add_unicode PROPERTIES FIXTURES_SETUP SIGNED_UNICODE)
+
+add_test(NAME cli_sign_list_unicode
+    COMMAND vanillapdf-cli sign list "${CMAKE_BINARY_DIR}/test_sign_unicode.pdf")
+set_tests_properties(cli_sign_list_unicode PROPERTIES
+    FIXTURES_REQUIRED SIGNED_UNICODE
+    PASS_REGULAR_EXPRESSION "Name: José.*Reason: 日本語.*Location: Köln")

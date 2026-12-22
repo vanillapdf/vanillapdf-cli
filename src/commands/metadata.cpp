@@ -1,6 +1,7 @@
 #include "commands/commands.h"
 #include "utils/error.h"
 #include "utils/handle_guard.h"
+#include "utils/text_string_encoder.h"
 
 #include <CLI/CLI.hpp>
 #include <fmt/chrono.h>
@@ -182,9 +183,8 @@ void apply_field(DictionaryObjectHandle* info_dictionary, const char* key, const
         return;
     }
 
-    LiteralStringObjectGuard literal_string;
-    THROW_IF_NOT_SUCCESS(LiteralStringObject_CreateFromDecodedString(value.c_str(), literal_string.out()),
-        "Failed to create string value");
+    TextStringEncoder encoder;
+    auto literal_string = encoder.CreateString(value);
 
     StringObjectGuard string_object;
     THROW_IF_NOT_SUCCESS(LiteralStringObject_ToStringObject(literal_string, string_object.out()),

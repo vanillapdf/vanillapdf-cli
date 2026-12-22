@@ -3,6 +3,7 @@
 #include "utils/error.h"
 #include "utils/handle_guard.h"
 #include "utils/json.h"
+#include "utils/text_string_encoder.h"
 
 #include <CLI/CLI.hpp>
 #include <fmt/format.h>
@@ -139,8 +140,8 @@ void set_optional_signature_string(DocumentSignatureSettingsHandle* settings, co
         return;
     }
 
-    LiteralStringObjectGuard literal_string;
-    THROW_IF_NOT_SUCCESS(LiteralStringObject_CreateFromDecodedString(value.c_str(), literal_string.out()), context);
+    TextStringEncoder encoder;
+    auto literal_string = encoder.CreateString(value);
     THROW_IF_NOT_SUCCESS(setter(settings, literal_string), context);
 }
 

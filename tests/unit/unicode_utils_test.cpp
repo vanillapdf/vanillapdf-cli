@@ -48,3 +48,29 @@ TEST(Unicode, SanitizesUtf8) {
 TEST(Unicode, ExpandsLigatures) {
     EXPECT_EQ(UnicodeUtils::ExpandLigatures(U"o\uFB03ce \uFB01le"), U"office file");
 }
+
+TEST(Unicode, WritesUTF16) {
+    std::string result;
+    UnicodeUtils::AppendUTF16(U'A', result);
+    UnicodeUtils::AppendUTF16(0x65E5, result);
+    UnicodeUtils::AppendUTF16(0x1F600, result);
+    UnicodeUtils::AppendUTF16(0xD800, result);
+
+    std::string expected("\x00\x41\x65\xE5\xD8\x3D\xDE\x00\xFF\xFD", 10);
+    EXPECT_EQ(result, expected);
+}
+
+TEST(Unicode, DecodesUTF8) {
+    auto text = UnicodeUtils::DecodeUTF8("Jos\xC3\xA9 \xF0\x9F\x98\x80");
+    ASSERT_TRUE(text.has_value());
+    EXPECT_EQ(text.value(), U"Jos\u00E9 \U0001F600");
+
+    EXPECT_EQ(UnicodeUtils::DecodeUTF8(""), std::u32string());
+}
+
+TEST(Unicode, RejectsInvalidUTF8) {
+    EXPECT_FALSE(UnicodeUtils::DecodeUTF8("Jos\xE9").has_value());
+    EXPECT_FALSE(UnicodeUtils::DecodeUTF8("\xC3").has_value());
+    EXPECT_FALSE(UnicodeUtils::DecodeUTF8("\xC0\x80").has_value());
+    EXPECT_FALSE(UnicodeUtils::DecodeUTF8("\xED\xA0\x80").has_value());
+}

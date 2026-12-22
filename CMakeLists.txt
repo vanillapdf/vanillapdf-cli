@@ -88,6 +88,8 @@ add_executable(vanillapdf-cli
     src/utils/object_utils.cpp
     src/utils/page_range.h
     src/utils/page_range.cpp
+    src/utils/text_string_encoder.h
+    src/utils/text_string_encoder.cpp
     src/utils/unicode_utils.h
     src/utils/unicode_utils.cpp
     src/text/content/content_interpreter.h
@@ -203,6 +205,10 @@ add_executable(vanillapdf-cli
     src/text/output/text_writer_base.h
     src/text/output/text_writer_base.cpp
 )
+
+if(MSVC)
+    target_sources(vanillapdf-cli PRIVATE src/vanillapdf-cli.manifest)
+endif()
 
 target_link_libraries(vanillapdf-cli PRIVATE
     vanillapdf::vanillapdf

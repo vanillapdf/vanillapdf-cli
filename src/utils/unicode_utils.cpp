@@ -49,6 +49,41 @@ std::u32string UnicodeUtils::DecodeUTF16(std::string_view data) {
     return result;
 }
 
+void UnicodeUtils::AppendUTF16(char32_t code_point, std::string& output) {
+    if (!IsScalarValue(code_point)) {
+        code_point = REPLACEMENT_CHARACTER;
+    }
+
+    if (code_point <= 0xFFFF) {
+        AppendUTF16Unit(code_point, output);
+        return;
+    }
+
+    // Beyond 16 bits, a pair of surrogates holds 10 bits each
+    auto offset = code_point - 0x10000;
+    AppendUTF16Unit(0xD800 + (offset >> 10), output);
+    AppendUTF16Unit(0xDC00 + (offset & 0x3FF), output);
+}
+
+std::optional<std::u32string> UnicodeUtils::DecodeUTF8(std::string_view text) {
+    std::u32string result;
+    std::size_t position = 0;
+
+    while (position < text.size()) {
+        auto remaining = text.substr(position);
+        char32_t code_point = 0;
+        auto length = ReadUTF8Sequence(remaining, code_point);
+        if (length == 0) {
+            return std::nullopt;
+        }
+
+        result.push_back(code_point);
+        position += length;
+    }
+
+    return result;
+}
+
 void UnicodeUtils::AppendUTF8(char32_t code_point, std::string& output) {
     if (!IsScalarValue(code_point)) {
         code_point = REPLACEMENT_CHARACTER;
@@ -121,14 +156,24 @@ std::uint16_t UnicodeUtils::ReadUTF16Unit(std::string_view data, std::size_t pos
     return static_cast<std::uint16_t>((high_byte << 8) | low_byte);
 }
 
+void UnicodeUtils::AppendUTF16Unit(char32_t unit, std::string& output) {
+    output.push_back(static_cast<char>((unit >> 8) & 0xFF));
+    output.push_back(static_cast<char>(unit & 0xFF));
+}
+
 std::size_t UnicodeUtils::GetUTF8SequenceLength(std::string_view text) {
+    char32_t code_point = 0;
+    return ReadUTF8Sequence(text, code_point);
+}
+
+std::size_t UnicodeUtils::ReadUTF8Sequence(std::string_view text, char32_t& code_point) {
     auto lead = static_cast<std::uint8_t>(text[0]);
     if (lead < 0x80) {
+        code_point = lead;
         return 1;
     }
 
     std::size_t length = 0;
-    char32_t code_point = 0;
     char32_t minimum = 0;
     if ((lead & 0xE0) == 0xC0) {
         length = 2;
