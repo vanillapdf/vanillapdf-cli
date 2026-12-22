@@ -65,7 +65,8 @@ bool DuplicateGlyphFilter::HasDuplicateInCell(const TextGlyph& glyph, std::uint6
     }
 
     const auto& positions = cell->second;
-    return std::any_of(positions.begin(), positions.end(),
+    auto count = std::min(positions.size(), MAXIMUM_COMPARISONS);
+    return std::any_of(positions.rbegin(), positions.rbegin() + static_cast<std::ptrdiff_t>(count),
         [&](std::size_t position) { return IsDuplicate(m_glyphs[position], glyph); });
 }
 

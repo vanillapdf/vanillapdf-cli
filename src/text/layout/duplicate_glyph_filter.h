@@ -29,6 +29,10 @@ private:
     static constexpr double CELL_SIZE = 2.0;
     static constexpr double MAXIMUM_CELL = 100000;
 
+    // Tiny print can have thousands of the same letter in a cell. Copies are drawn right
+    // after the original, so comparing with the latest ones is enough.
+    static constexpr std::size_t MAXIMUM_COMPARISONS = 64;
+
     static std::int64_t ToCell(double coordinate);
     static std::uint64_t GetCellKey(char32_t character, std::int64_t column, std::int64_t row);
     static bool CanBeDuplicate(const TextGlyph& glyph);

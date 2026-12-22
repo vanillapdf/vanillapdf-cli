@@ -6,7 +6,9 @@
 #include "text/content/page_text.h"
 #include "text/fonts/font_base.h"
 
+#include <cstddef>
 #include <string>
+#include <string_view>
 
 namespace vanillapdf {
 namespace cli {
@@ -23,6 +25,12 @@ public:
         Matrix text_matrix;
         Matrix line_matrix;
     };
+
+    // A small file can expand to text that exhausts the memory. The most crowded real
+    // pages have around a hundred thousand characters.
+    static constexpr std::size_t MAXIMUM_GLYPH_COUNT = 1000000;
+    static constexpr std::size_t MAXIMUM_TEXT_LENGTH = 4000000;
+    static constexpr std::size_t MAXIMUM_STRING_SIZE = 1000000;
 
     explicit TextRenderer(PageText& output);
 
@@ -68,8 +76,16 @@ private:
     void Advance(const GraphicsState& state, double distance);
     void AddGlyph(const GraphicsState& state, const FontGlyph& glyph, double distance);
 
+    // Whether the page has room for one more glyph
+    bool HasSpaceFor(const TextGlyph& glyph) const;
+
+    // The page is reported once, no matter how much of it is left out
+    void ReportExcessiveText();
+
     PageText& m_output;
     Position m_position;
+    std::size_t m_text_length = 0;
+    bool m_has_excessive_text = false;
 };
 
 } // text

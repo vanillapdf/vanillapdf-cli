@@ -29,13 +29,20 @@ void TextRenderer::MoveLine(double x, double y) {
 }
 
 void TextRenderer::ShowString(const GraphicsState& state, const std::string& data) {
-    if (state.font == nullptr) {
+    // Once the page is full, the remaining text does not have to be decoded
+    if (state.font == nullptr || m_has_excessive_text) {
         return;
+    }
+
+    std::string_view shown_data = data;
+    if (shown_data.size() > MAXIMUM_STRING_SIZE) {
+        shown_data = shown_data.substr(0, MAXIMUM_STRING_SIZE);
+        ReportExcessiveText();
     }
 
     auto font_name = state.font->GetName();
     auto& statistics = m_output.fonts[*font_name];
-    auto glyphs = state.font->Decode(data);
+    auto glyphs = state.font->Decode(shown_data);
 
     for (const auto& glyph : glyphs) {
         statistics.total += 1;
@@ -89,8 +96,28 @@ void TextRenderer::AddGlyph(const GraphicsState& state, const FontGlyph& glyph, 
         PlaceHorizontally(state, to_page, distance, result);
     }
 
-    if (HasValidPosition(result) && IsOnPage(result)) {
-        m_output.glyphs.push_back(result);
+    if (!HasValidPosition(result) || !IsOnPage(result)) {
+        return;
+    }
+
+    if (!HasSpaceFor(result)) {
+        ReportExcessiveText();
+        return;
+    }
+
+    m_text_length += result.text.size();
+    m_output.glyphs.push_back(result);
+}
+
+bool TextRenderer::HasSpaceFor(const TextGlyph& glyph) const {
+    return m_output.glyphs.size() < MAXIMUM_GLYPH_COUNT
+        && glyph.text.size() <= MAXIMUM_TEXT_LENGTH - m_text_length;
+}
+
+void TextRenderer::ReportExcessiveText() {
+    if (!m_has_excessive_text) {
+        m_output.problems.push_back("The page has too much text, the rest is left out");
+        m_has_excessive_text = true;
     }
 }
 

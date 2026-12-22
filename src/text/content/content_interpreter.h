@@ -36,6 +36,11 @@ public:
 private:
     static constexpr std::size_t MAXIMUM_FORM_DEPTH = 32;
 
+    // Forms that draw each other many times would take forever, even though each of
+    // them is small
+    static constexpr std::size_t MAXIMUM_FORM_COUNT = 50000;
+    static constexpr std::size_t MAXIMUM_FORM_CONTENT_SIZE = 64 * 1024 * 1024;
+
     // Real content saves a few dozen states at most
     static constexpr std::size_t MAXIMUM_STATE_DEPTH = 10000;
 
@@ -64,6 +69,9 @@ private:
     void DrawExternalObject(const std::string& name);
     void DrawForm(const std::string& name, ObjectHandle* form);
     bool CanDrawForm(ObjectHandle* form) const;
+
+    // Counts a form towards the limits of the page. Returns false when they are used up.
+    bool CountForm(std::size_t content_size);
     static Matrix ReadFormMatrix(DictionaryObjectHandle* form);
 
     FileHandle* m_file = nullptr;
@@ -76,6 +84,11 @@ private:
 
     // The forms being drawn, outermost first
     std::vector<const ObjectHandle*> m_forms;
+
+    // All forms drawn so far, including repeated ones
+    std::size_t m_form_count = 0;
+    std::size_t m_form_content_size = 0;
+    bool m_has_excessive_forms = false;
 
     GraphicsState m_state;
     std::vector<GraphicsState> m_saved_states;

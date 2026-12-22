@@ -8,7 +8,7 @@ namespace cli {
 namespace text {
 
 void UnicodeMap::AddCharacter(std::uint32_t code, const std::u32string& text) {
-    m_characters[code] = text;
+    m_characters[code] = text.substr(0, MAXIMUM_TEXT_LENGTH);
 }
 
 void UnicodeMap::AddRange(std::uint32_t low, std::uint32_t high, const std::u32string& first_text) {
@@ -18,7 +18,7 @@ void UnicodeMap::AddRange(std::uint32_t low, std::uint32_t high, const std::u32s
 
     Range range;
     range.high = high;
-    range.first_text = first_text;
+    range.first_text = first_text.substr(0, MAXIMUM_TEXT_LENGTH);
     m_ranges[low] = range;
 }
 

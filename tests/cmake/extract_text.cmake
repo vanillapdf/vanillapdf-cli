@@ -65,6 +65,16 @@ add_test(NAME cli_extract_text_onto_input
 set_tests_properties(cli_extract_text_onto_input PROPERTIES
     PASS_REGULAR_EXPRESSION "The output file is the input file")
 
+# Small files that expand to an unreasonable amount of work
+add_extract_text_test(form_bomb form_bomb form_bomb.txt EXIT_CODE 1)
+add_extract_text_test(long_character long_character long_character.txt)
+set_tests_properties(cli_extract_text_form_bomb PROPERTIES TIMEOUT 120)
+
+add_test(NAME cli_extract_text_missing_pages
+    COMMAND vanillapdf-cli extract-text "${CLI_FIXTURES}/text/missing_pages.pdf")
+set_tests_properties(cli_extract_text_missing_pages PROPERTIES
+    TIMEOUT 120 PASS_REGULAR_EXPRESSION "Warning: page 102: Too many pages are missing")
+
 # Encrypted input
 add_test(NAME cli_extract_text_encrypt
     COMMAND vanillapdf-cli encrypt add "${CLI_FIXTURES}/text/standard_font.pdf"

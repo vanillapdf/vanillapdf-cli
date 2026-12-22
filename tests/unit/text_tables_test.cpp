@@ -115,3 +115,15 @@ TEST(FontMetrics, FindsWidths) {
     EXPECT_EQ(FontMetrics::GetGlyphWidth(StandardFont::ZapfDingbats, "a1"), 974);
     EXPECT_EQ(FontMetrics::GetGlyphWidth(StandardFont::Helvetica, "g12"), std::nullopt);
 }
+
+TEST(GlyphList, CutsOffExcessiveText) {
+    std::string ligature;
+    std::string code_points = "uni";
+    for (std::size_t i = 0; i <= GlyphList::MAXIMUM_TEXT_LENGTH; i++) {
+        ligature += "A_";
+        code_points += "0041";
+    }
+
+    EXPECT_EQ(GlyphList::ToUnicode(ligature).size(), GlyphList::MAXIMUM_TEXT_LENGTH);
+    EXPECT_EQ(GlyphList::ToUnicode(code_points).size(), GlyphList::MAXIMUM_TEXT_LENGTH);
+}

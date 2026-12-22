@@ -72,3 +72,12 @@ TEST(CIDMap, DetectsOverflow) {
     EXPECT_EQ(map.Find(MAXIMUM_CODE - 1), MAXIMUM_CODE);
     EXPECT_EQ(map.Find(MAXIMUM_CODE), std::nullopt);
 }
+
+TEST(UnicodeMap, CutsOffExcessiveText) {
+    std::u32string long_text(UnicodeMap::MAXIMUM_TEXT_LENGTH + 1, U'A');
+    UnicodeMap map;
+    map.AddCharacter(1, long_text);
+    map.AddRange(2, 3, long_text);
+    EXPECT_EQ(map.Find(1)->size(), UnicodeMap::MAXIMUM_TEXT_LENGTH);
+    EXPECT_EQ(map.Find(3)->size(), UnicodeMap::MAXIMUM_TEXT_LENGTH);
+}

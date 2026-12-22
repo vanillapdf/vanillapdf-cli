@@ -159,6 +159,29 @@ def main():
         stream("BT /F1 12 Tf 20 150 Td (broken) Tj /F1 Tf ET"),
     ])
 
+    # Twenty forms that each draw the next one ten times
+    bomb = [stream("/Next Do " * 10, form + f" /Resources << /XObject << /Next {number} 0 R >> >>")
+            for number in range(6, 25)]
+    page(output / "form_bomb.pdf",
+         "BT /F1 12 Tf 20 150 Td (before) Tj ET /Bomb Do BT /F1 12 Tf 20 100 Td (after) Tj ET",
+         f"/F1 {HELVETICA}", [*bomb, stream("", form)], resources="/XObject << /Bomb 5 0 R >>")
+
+    # A character that stands for more text than any real one
+    page(output / "long_character.pdf",
+         "BT /F1 12 Tf 20 150 Td (ab) Tj ET",
+         "/F1 << /Type /Font /Subtype /TrueType /BaseFont /ABCDEF+Custom /FirstChar 97 /LastChar 98\n"
+         "/Widths [500 500] /ToUnicode 5 0 R >>",
+         [stream(cmap("2 beginbfchar\n<61> <" + "0058" * 1000 + ">\n<62> <0059>\nendbfchar", "<00> <FF>"))])
+
+    # Far fewer pages than the page tree claims
+    write_pdf(output / "missing_pages.pdf", [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 9999999 >>",
+        f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Contents 4 0 R\n"
+        f"/Resources << /Font << /F1 {HELVETICA} >> >> >>",
+        stream("BT /F1 12 Tf 20 150 Td (only page) Tj ET"),
+    ])
+
 
 if __name__ == "__main__":
     main()

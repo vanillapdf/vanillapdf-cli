@@ -126,6 +126,7 @@ using IndirectReferenceObjectGuard = HandleGuard<IndirectReferenceObjectHandle, 
 // Buffers and streams
 using BufferGuard = HandleGuard<BufferHandle, Buffer_Release>;
 using InputStreamGuard = HandleGuard<InputStreamHandle, InputStream_Release>;
+using InputOutputStreamGuard = HandleGuard<InputOutputStreamHandle, InputOutputStream_Release>;
 
 // Page contents
 using ContentParserGuard = HandleGuard<ContentParserHandle, ContentParser_Release>;

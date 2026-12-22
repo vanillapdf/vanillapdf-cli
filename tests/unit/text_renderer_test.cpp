@@ -174,3 +174,35 @@ TEST(TextRenderer, IgnoresTextWithoutFont) {
     renderer.ShowString(GraphicsState(), "a");
     EXPECT_TRUE(page.glyphs.empty());
 }
+
+TEST(TextRenderer, LimitsTheGlyphCount) {
+    auto page = make_page();
+    auto state = make_state();
+
+    // Without an advance, every glyph stays on the page
+    state.character_spacing = -5;
+    std::string half(TextRenderer::MAXIMUM_GLYPH_COUNT / 2, 'a');
+
+    TextRenderer renderer(page);
+    renderer.SetLineMatrix(Matrix::CreateTranslation(10, 50));
+    renderer.ShowString(state, half);
+    renderer.ShowString(state, half);
+    EXPECT_EQ(page.glyphs.size(), TextRenderer::MAXIMUM_GLYPH_COUNT);
+    EXPECT_TRUE(page.problems.empty());
+
+    renderer.ShowString(state, "a");
+    renderer.ShowString(state, "a");
+    EXPECT_EQ(page.glyphs.size(), TextRenderer::MAXIMUM_GLYPH_COUNT);
+    EXPECT_EQ(page.problems.size(), 1u);
+}
+
+TEST(TextRenderer, LimitsTheStringSize) {
+    auto page = make_page();
+    auto state = make_state();
+    std::string data(TextRenderer::MAXIMUM_STRING_SIZE + 1, 'a');
+
+    TextRenderer renderer(page);
+    renderer.ShowString(state, data);
+    EXPECT_EQ(page.fonts["Fake"].total, TextRenderer::MAXIMUM_STRING_SIZE);
+    EXPECT_EQ(page.problems.size(), 1u);
+}

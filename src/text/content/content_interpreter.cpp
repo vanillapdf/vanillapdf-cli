@@ -332,13 +332,29 @@ void ContentInterpreter::DrawExternalObject(const std::string& name) {
 // A form that draws itself would never end
 bool ContentInterpreter::CanDrawForm(ObjectHandle* form) const {
     bool is_being_drawn = std::find(m_forms.begin(), m_forms.end(), form) != m_forms.end();
-    return !is_being_drawn && m_forms.size() < MAXIMUM_FORM_DEPTH;
+    return !is_being_drawn && !m_has_excessive_forms && m_forms.size() < MAXIMUM_FORM_DEPTH;
+}
+
+bool ContentInterpreter::CountForm(std::size_t content_size) {
+    if (m_form_count >= MAXIMUM_FORM_COUNT || content_size > MAXIMUM_FORM_CONTENT_SIZE - m_form_content_size) {
+        m_output.problems.push_back("The page draws too many forms, the rest is left out");
+        m_has_excessive_forms = true;
+        return false;
+    }
+
+    m_form_count += 1;
+    m_form_content_size += content_size;
+    return true;
 }
 
 void ContentInterpreter::DrawForm(const std::string& name, ObjectHandle* form) {
     auto content = ObjectUtils::ToStreamData(form);
     if (!content.has_value()) {
         m_output.problems.push_back("Failed to read form " + name);
+        return;
+    }
+
+    if (!CountForm(content->size())) {
         return;
     }
 

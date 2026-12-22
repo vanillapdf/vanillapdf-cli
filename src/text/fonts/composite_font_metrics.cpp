@@ -56,7 +56,9 @@ void CompositeFontMetrics::LoadAdvances(ArrayObjectHandle* entries, size_type va
         auto last = ToCID(ObjectUtils::ToNumber(second).value_or(0));
         auto advance = ObjectUtils::GetArrayNumber(entries, position + 2, 0);
         for (auto cid = first; cid <= last; cid++) {
-            m_advances[cid] = advance;
+            if (!SetAdvance(cid, advance)) {
+                return;
+            }
         }
 
         position += 2 + values_per_character;
@@ -75,8 +77,21 @@ void CompositeFontMetrics::LoadList(ArrayObjectHandle* list, std::uint32_t first
             return;
         }
 
-        m_advances[cid.value()] = ObjectUtils::GetArrayNumber(list, position.value(), 0);
+        auto advance = ObjectUtils::GetArrayNumber(list, position.value(), 0);
+        if (!SetAdvance(cid.value(), advance)) {
+            return;
+        }
     }
+}
+
+bool CompositeFontMetrics::SetAdvance(std::uint32_t cid, double advance) {
+    if (m_assignment_count >= MAXIMUM_ASSIGNMENT_COUNT) {
+        return false;
+    }
+
+    m_advances[cid] = advance;
+    m_assignment_count += 1;
+    return true;
 }
 
 } // text

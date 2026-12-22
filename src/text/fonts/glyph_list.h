@@ -26,6 +26,10 @@ enum class GlyphNameSet {
  */
 class GlyphList {
 public:
+    // Real names stand for a few characters. Longer text is cut off, as every use of
+    // the glyph would repeat it.
+    static constexpr std::size_t MAXIMUM_TEXT_LENGTH = 256;
+
     /**
      * @brief The text a glyph name stands for, or an empty string when it has no known meaning.
      *

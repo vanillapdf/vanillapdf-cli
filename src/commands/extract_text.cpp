@@ -15,6 +15,7 @@
 #include <iostream>
 #include <map>
 #include <memory>
+#include <new>
 #include <optional>
 #include <string>
 #include <system_error>
@@ -43,10 +44,15 @@ private:
     // must not exhaust the memory.
     static constexpr size_type MAXIMUM_PAGE_COUNT = 10000000;
 
+    // Give up after this many missing pages in a row, as the page count is wrong then
+    static constexpr size_type MAXIMUM_MISSING_PAGES = 100;
+
     void OpenDocument();
     void OpenOutput();
     size_type GetPageCount() const;
     std::unique_ptr<text::TextWriterBase> CreateWriter(std::ostream& output) const;
+
+    PageObjectGuard GetPage(size_type page_number);
 
     // Returns no value for a page that cannot be read, after reporting why
     std::optional<text::PageText> ExtractPage(text::PageTextExtractor& extractor, size_type page_number);
@@ -60,6 +66,9 @@ private:
     PageTreeGuard m_page_tree;
     std::ofstream m_output_file;
     std::map<std::string, text::FontStatistics> m_fonts;
+
+    // The count of pages that could not be found since the last one that was
+    size_type m_missing_pages = 0;
     int m_exit_code = VANILLAPDF_CLI_ERROR_SUCCESS;
 };
 
@@ -81,6 +90,11 @@ int ExtractTextCommand::Run() {
 
     writer->Begin();
     for (auto page_number : pages) {
+        if (m_missing_pages >= MAXIMUM_MISSING_PAGES) {
+            ReportProblem(page_number, "Too many pages are missing, the rest is left out");
+            break;
+        }
+
         auto page = ExtractPage(extractor, page_number);
         writer->WritePage(page_number, page);
     }
@@ -153,17 +167,27 @@ std::unique_ptr<text::TextWriterBase> ExtractTextCommand::CreateWriter(std::ostr
     return std::make_unique<text::PlainTextWriter>(output, std::move(formatter));
 }
 
+PageObjectGuard ExtractTextCommand::GetPage(size_type page_number) {
+    PageObjectGuard page;
+    m_missing_pages += 1;
+    THROW_IF_NOT_SUCCESS(PageTree_GetPage(m_page_tree, page_number, page.out()), "Failed to get page");
+    m_missing_pages = 0;
+    return page;
+}
+
 // A damaged page does not make the text of the others less useful, so unlike in other
 // commands an error here only ends the page
 std::optional<text::PageText> ExtractTextCommand::ExtractPage(text::PageTextExtractor& extractor,
     size_type page_number) {
     std::optional<text::PageText> result;
     try {
-        PageObjectGuard page;
-        THROW_IF_NOT_SUCCESS(PageTree_GetPage(m_page_tree, page_number, page.out()), "Failed to get page");
+        auto page = GetPage(page_number);
         result = extractor.Extract(page);
     } catch (const PdfException& ex) {
         ReportProblem(page_number, ex.what());
+        return std::nullopt;
+    } catch (const std::bad_alloc&) {
+        ReportProblem(page_number, "Not enough memory");
         return std::nullopt;
     }
 
