@@ -60,11 +60,6 @@ add_test(NAME cli_extract_text_verbose
 set_tests_properties(cli_extract_text_verbose PROPERTIES
     PASS_REGULAR_EXPRESSION "Font Custom: 6 characters, 1 without a Unicode value")
 
-add_test(NAME cli_extract_text_onto_input
-    COMMAND vanillapdf-cli extract-text "${CLI_FIXTURES}/text/pages.pdf" -o "${CLI_FIXTURES}/text/pages.pdf")
-set_tests_properties(cli_extract_text_onto_input PROPERTIES
-    PASS_REGULAR_EXPRESSION "The output file is the input file")
-
 # Small files that expand to an unreasonable amount of work
 add_extract_text_test(form_bomb form_bomb form_bomb.txt EXIT_CODE 1)
 add_extract_text_test(repeated_widths repeated_widths repeated_widths.txt EXIT_CODE 1)

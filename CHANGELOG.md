@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Commands no longer destroy the document when the output file is also an input
+  file. They refuse to run instead.
 - `metadata set` with an empty value, such as `--title ""`, removes the field
   again. With CLI11 2.7 it silently left the field unchanged.
 

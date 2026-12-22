@@ -1,6 +1,7 @@
 #include "commands/commands.h"
 #include "utils/error.h"
 #include "utils/handle_guard.h"
+#include "utils/output_path.h"
 
 #include <CLI/CLI.hpp>
 #include <fmt/chrono.h>
@@ -198,6 +199,8 @@ void apply_field(DictionaryObjectHandle* info_dictionary, const char* key, const
 }
 
 int process_metadata_set(const MetadataOptions& options) {
+    check_output_path(options.output, {options.input});
+
     FileGuard file;
     THROW_IF_NOT_SUCCESS(File_Open(options.input.c_str(), file.out()), "Failed to open file");
 

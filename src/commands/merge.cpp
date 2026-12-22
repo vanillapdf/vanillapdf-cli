@@ -1,6 +1,7 @@
 #include "commands/commands.h"
 #include "utils/error.h"
 #include "utils/handle_guard.h"
+#include "utils/output_path.h"
 
 #include <CLI/CLI.hpp>
 
@@ -20,6 +21,8 @@ struct MergeOptions {
 };
 
 int process_merge(const MergeOptions& options) {
+    check_output_path(options.output, options.inputs);
+
     // Use the first input as the base document and append the rest. Document_Create
     // would seed the output with a blank page, leaving a spurious leading page.
     const auto& base_path = options.inputs.front();
