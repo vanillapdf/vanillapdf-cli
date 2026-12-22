@@ -1,0 +1,31 @@
+{
+  "pages": [
+    {
+      "page": 1,
+      "width": 300,
+      "height": 200,
+      "rotation": 0,
+      "text": "first\npage\n",
+      "spans": [
+        {"text": "first", "x": 20, "y": 40.4, "width": 19.33, "height": 12, "font": "Helvetica", "size": 12},
+        {"text": "page", "x": 20, "y": 54.4, "width": 26.69, "height": 12, "font": "Helvetica", "size": 12}
+      ]
+    },
+    {
+      "page": 2,
+      "width": null,
+      "height": null,
+      "rotation": null,
+      "text": null,
+      "spans": []
+    },
+    {
+      "page": 3,
+      "width": 300,
+      "height": 200,
+      "rotation": 0,
+      "text": "",
+      "spans": []
+    }
+  ]
+}

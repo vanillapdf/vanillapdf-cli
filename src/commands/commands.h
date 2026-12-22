@@ -23,6 +23,7 @@ void register_pages(CLI::App& app, int& exit_code);
 void register_rotate(CLI::App& app, int& exit_code);
 void register_compress(CLI::App& app, int& exit_code);
 void register_encrypt(CLI::App& app, int& exit_code);
+void register_extract_text(CLI::App& app, int& exit_code);
 void register_sign(CLI::App& app, int& exit_code);
 void register_validate(CLI::App& app, int& exit_code);
 

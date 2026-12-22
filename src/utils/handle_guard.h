@@ -134,6 +134,7 @@ using ContentInstructionGuard = HandleGuard<ContentInstructionHandle, ContentIns
 using ContentObjectGuard = HandleGuard<ContentObjectHandle, ContentObject_Release>;
 using ContentObjectTextGuard = HandleGuard<ContentObjectTextHandle, ContentObjectText_Release>;
 using ContentOperationGuard = HandleGuard<ContentOperationHandle, ContentOperation_Release>;
+using ContentOperatorGuard = HandleGuard<ContentOperatorHandle, ContentOperator_Release>;
 using ContentOperationGenericGuard = HandleGuard<ContentOperationGenericHandle, ContentOperationGeneric_Release>;
 using ContentOperationTextFontGuard = HandleGuard<ContentOperationTextFontHandle, ContentOperationTextFont_Release>;
 using ContentOperationTextShowGuard = HandleGuard<ContentOperationTextShowHandle, ContentOperationTextShow_Release>;

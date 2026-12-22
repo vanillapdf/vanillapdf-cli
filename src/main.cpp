@@ -82,6 +82,7 @@ int main(int argc, char** argv) {
     vanillapdf::cli::register_rotate(app, exit_code);
     vanillapdf::cli::register_compress(app, exit_code);
     vanillapdf::cli::register_encrypt(app, exit_code);
+    vanillapdf::cli::register_extract_text(app, exit_code);
     vanillapdf::cli::register_sign(app, exit_code);
     vanillapdf::cli::register_validate(app, exit_code);
 

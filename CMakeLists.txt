@@ -68,6 +68,7 @@ add_executable(vanillapdf-cli
     src/commands/rotate.cpp
     src/commands/compress.cpp
     src/commands/encrypt.cpp
+    src/commands/extract_text.cpp
     src/commands/sign.cpp
     src/commands/validate.cpp
     src/utils/encoding.h
@@ -85,6 +86,8 @@ add_executable(vanillapdf-cli
     src/text/cff_strings_data.cpp
     src/text/cmap.h
     src/text/cmap.cpp
+    src/text/content_interpreter.h
+    src/text/content_interpreter.cpp
     src/text/encoding_tables.h
     src/text/encoding_tables.cpp
     src/text/encoding_tables_data.h
