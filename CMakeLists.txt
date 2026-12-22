@@ -79,6 +79,20 @@ add_executable(vanillapdf-cli
     src/utils/json.cpp
     src/utils/page_range.h
     src/utils/page_range.cpp
+    src/utils/unicode.h
+    src/utils/unicode.cpp
+    src/text/encoding_tables.h
+    src/text/encoding_tables.cpp
+    src/text/encoding_tables_data.h
+    src/text/encoding_tables_data.cpp
+    src/text/font_metrics.h
+    src/text/font_metrics.cpp
+    src/text/font_metrics_data.h
+    src/text/font_metrics_data.cpp
+    src/text/glyph_list.h
+    src/text/glyph_list.cpp
+    src/text/glyph_list_data.h
+    src/text/glyph_list_data.cpp
 )
 
 target_link_libraries(vanillapdf-cli PRIVATE

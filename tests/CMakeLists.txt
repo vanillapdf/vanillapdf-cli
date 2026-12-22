@@ -6,8 +6,17 @@ include(GoogleTest)
 add_executable(unit_tests
     unit/json_test.cpp
     unit/page_range_test.cpp
+    unit/text_tables_test.cpp
+    unit/unicode_test.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/json.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/page_range.cpp
+    ${CMAKE_SOURCE_DIR}/src/utils/unicode.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/encoding_tables.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/encoding_tables_data.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/font_metrics.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/font_metrics_data.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/glyph_list.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/glyph_list_data.cpp
 )
 target_link_libraries(unit_tests PRIVATE GTest::gtest_main fmt::fmt nlohmann_json::nlohmann_json)
 target_include_directories(unit_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
