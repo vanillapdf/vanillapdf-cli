@@ -79,7 +79,18 @@ void JSONTextWriter::WriteSpan(const TextSpan& span) {
 }
 
 std::string JSONTextWriter::FormatCoordinate(double value) {
-    auto rounded = std::round(value * 100) / 100;
+    // JSON has no way to write these
+    if (!std::isfinite(value)) {
+        return "null";
+    }
+
+    // Too large to round, but such a value has no decimals anyway
+    auto scaled = value * 100;
+    if (!std::isfinite(scaled)) {
+        return fmt::format("{}", value);
+    }
+
+    auto rounded = std::round(scaled) / 100;
 
     // Adding zero turns a negative zero into a positive one
     return fmt::format("{}", rounded + 0.0);

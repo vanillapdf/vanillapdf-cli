@@ -48,3 +48,14 @@ TEST(Unicode, SanitizesUtf8) {
 TEST(Unicode, ExpandsLigatures) {
     EXPECT_EQ(UnicodeUtils::ExpandLigatures(U"o\uFB03ce \uFB01le"), U"office file");
 }
+
+TEST(Unicode, EscapesControlCharacters) {
+    EXPECT_EQ(UnicodeUtils::EscapeControlCharacters("Jos\xC3\xA9 \xE6\x97\xA5"), "Jos\xC3\xA9 \xE6\x97\xA5");
+    EXPECT_EQ(UnicodeUtils::EscapeControlCharacters("\x1B[2J"), "\\x1B[2J");
+    EXPECT_EQ(UnicodeUtils::EscapeControlCharacters("a\n\x7F"), "a\\x0A\\x7F");
+
+    // U+009B starts an escape sequence as well, and so does its byte on some terminals
+    EXPECT_EQ(UnicodeUtils::EscapeControlCharacters("\xC2\x9B"), "\\xC2\\x9B");
+    EXPECT_EQ(UnicodeUtils::EscapeControlCharacters("\x9B"), "\\x9B");
+    EXPECT_EQ(UnicodeUtils::EscapeControlCharacters("\xC2\xA0"), "\xC2\xA0");
+}

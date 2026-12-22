@@ -48,6 +48,12 @@ public:
     static std::string SanitizeUTF8(std::string_view text);
 
     /**
+     * @brief Writes control characters and invalid bytes as \\x and two digits, so that the
+     * text cannot control the terminal it is printed to.
+     */
+    static std::string EscapeControlCharacters(std::string_view text);
+
+    /**
      * @brief Replaces the Latin ligatures U+FB00 to U+FB06 with their letters.
      */
     static std::u32string ExpandLigatures(std::u32string_view text);
@@ -61,6 +67,9 @@ private:
     };
 
     static std::uint16_t ReadUTF16Unit(std::string_view data, std::size_t position);
+
+    // Whether a UTF-8 sequence is a control character: U+0000 to U+001F or U+007F to U+009F
+    static bool IsControlSequence(std::string_view sequence);
 
     // The length of the UTF-8 sequence at the start of the text, or 0 if it is invalid
     static std::size_t GetUTF8SequenceLength(std::string_view text);

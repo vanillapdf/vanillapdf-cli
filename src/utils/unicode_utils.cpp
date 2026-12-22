@@ -1,5 +1,9 @@
 #include "utils/unicode_utils.h"
 
+#include <fmt/format.h>
+
+#include <algorithm>
+
 namespace vanillapdf {
 namespace cli {
 
@@ -101,6 +105,32 @@ std::string UnicodeUtils::SanitizeUTF8(std::string_view text) {
     return result;
 }
 
+std::string UnicodeUtils::EscapeControlCharacters(std::string_view text) {
+    std::string result;
+    std::size_t position = 0;
+
+    while (position < text.size()) {
+        // An invalid byte is escaped on its own
+        auto remaining = text.substr(position);
+        auto valid_length = GetUTF8SequenceLength(remaining);
+        auto length = std::max<std::size_t>(valid_length, 1);
+        auto sequence = remaining.substr(0, length);
+        position += length;
+
+        if (valid_length != 0 && !IsControlSequence(sequence)) {
+            result += sequence;
+            continue;
+        }
+
+        for (auto character : sequence) {
+            auto byte = static_cast<std::uint8_t>(character);
+            result += fmt::format("\\x{:02X}", byte);
+        }
+    }
+
+    return result;
+}
+
 std::u32string UnicodeUtils::ExpandLigatures(std::u32string_view text) {
     std::u32string result;
 
@@ -119,6 +149,17 @@ std::uint16_t UnicodeUtils::ReadUTF16Unit(std::string_view data, std::size_t pos
     auto high_byte = static_cast<std::uint8_t>(data[position]);
     auto low_byte = static_cast<std::uint8_t>(data[position + 1]);
     return static_cast<std::uint16_t>((high_byte << 8) | low_byte);
+}
+
+bool UnicodeUtils::IsControlSequence(std::string_view sequence) {
+    auto first = static_cast<std::uint8_t>(sequence[0]);
+    if (sequence.size() == 1) {
+        return first < 0x20 || first == 0x7F;
+    }
+
+    // U+0080 to U+009F are C2 80 to C2 9F
+    auto second = static_cast<std::uint8_t>(sequence[1]);
+    return first == 0xC2 && second < 0xA0;
 }
 
 std::size_t UnicodeUtils::GetUTF8SequenceLength(std::string_view text) {
