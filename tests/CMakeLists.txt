@@ -7,6 +7,7 @@ include(GoogleTest)
 # them without vanillapdf
 set(TEXT_PARSER_SOURCES
     ${CMAKE_SOURCE_DIR}/src/text/content/matrix.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/content/page_text.cpp
     ${CMAKE_SOURCE_DIR}/src/text/content/text_renderer.cpp
     ${CMAKE_SOURCE_DIR}/src/text/fonts/byte_reader.cpp
     ${CMAKE_SOURCE_DIR}/src/text/fonts/cff_charset.cpp

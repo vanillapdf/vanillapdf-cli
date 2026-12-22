@@ -24,6 +24,14 @@ struct FontStatistics {
  * @brief The text of a page, in the order it was drawn.
  */
 struct PageText {
+    // More than anybody reads
+    static constexpr std::size_t MAXIMUM_PROBLEM_COUNT = 100;
+
+    /**
+     * @brief Adds a problem, unless there are too many of them already.
+     */
+    void AddProblem(const std::string& problem);
+
     double width = 0;
     double height = 0;
     int rotation = 0;

@@ -68,7 +68,9 @@ set_tests_properties(cli_extract_text_onto_input PROPERTIES
 # Small files that expand to an unreasonable amount of work
 add_extract_text_test(form_bomb form_bomb form_bomb.txt EXIT_CODE 1)
 add_extract_text_test(long_character long_character long_character.txt)
-set_tests_properties(cli_extract_text_form_bomb PROPERTIES TIMEOUT 120)
+add_extract_text_test(broken_form_bomb broken_form_bomb broken_form_bomb.txt EXIT_CODE 1)
+add_extract_text_test(damaged_form damaged_form damaged_form.txt)
+set_tests_properties(cli_extract_text_form_bomb cli_extract_text_broken_form_bomb PROPERTIES TIMEOUT 120)
 
 add_test(NAME cli_extract_text_missing_pages
     COMMAND vanillapdf-cli extract-text "${CLI_FIXTURES}/text/missing_pages.pdf")

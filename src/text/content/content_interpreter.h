@@ -70,8 +70,10 @@ private:
     void DrawForm(const std::string& name, ObjectHandle* form);
     bool CanDrawForm(ObjectHandle* form) const;
 
-    // Counts a form towards the limits of the page. Returns false when they are used up.
-    bool CountForm(std::size_t content_size);
+    // Count towards the limits of the page, and return false when they are used up
+    bool CountForm();
+    bool CountFormContent(std::size_t size);
+    void ReportExcessiveForms();
     static Matrix ReadFormMatrix(DictionaryObjectHandle* form);
 
     FileHandle* m_file = nullptr;

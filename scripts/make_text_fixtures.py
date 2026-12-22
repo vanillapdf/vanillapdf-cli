@@ -166,6 +166,16 @@ def main():
          "BT /F1 12 Tf 20 150 Td (before) Tj ET /Bomb Do BT /F1 12 Tf 20 100 Td (after) Tj ET",
          f"/F1 {HELVETICA}", [*bomb, stream("", form)], resources="/XObject << /Bomb 5 0 R >>")
 
+    # The same with a last form that cannot be read
+    unreadable = b"<< /Length 4 /Filter /FlateDecode " + form.encode() + b" >>\nstream\nnone\nendstream"
+    page(output / "broken_form_bomb.pdf", "BT /F1 12 Tf 20 150 Td (before) Tj ET /Bomb Do", f"/F1 {HELVETICA}",
+         [*bomb, unreadable], resources="/XObject << /Bomb 5 0 R >>")
+
+    # And with a last form that is not even an object. Looking it up takes long, so there
+    # are only four levels.
+    page(output / "damaged_form.pdf", "BT /F1 12 Tf 20 150 Td (before) Tj ET /Bomb Do", f"/F1 {HELVETICA}",
+         [*bomb[:3], "<< /Length 0 /BBox [0 0 >>"], resources="/XObject << /Bomb 5 0 R >>")
+
     # A character that stands for more text than any real one
     page(output / "long_character.pdf",
          "BT /F1 12 Tf 20 150 Td (ab) Tj ET",

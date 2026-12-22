@@ -22,7 +22,7 @@ PageText PageTextExtractor::Extract(PageObjectHandle* page) {
     result.height = geometry.GetHeight();
     result.rotation = geometry.GetRotation();
 
-    auto content = ReadContent(dictionary, result.problems);
+    auto content = ReadContent(dictionary, result);
     auto resources_object = ObjectUtils::FindInheritedObject(dictionary, "Resources");
     auto resources = ObjectUtils::ToDictionary(resources_object);
     auto transformation = geometry.GetTransformation();
@@ -34,11 +34,11 @@ PageText PageTextExtractor::Extract(PageObjectHandle* page) {
     return result;
 }
 
-std::string PageTextExtractor::ReadContent(DictionaryObjectHandle* page, std::vector<std::string>& problems) {
+std::string PageTextExtractor::ReadContent(DictionaryObjectHandle* page, PageText& output) {
     auto contents = ObjectUtils::FindObject(page, "Contents");
     auto streams = ObjectUtils::ToArray(contents);
     if (streams) {
-        return JoinStreams(streams, problems);
+        return JoinStreams(streams, output);
     }
 
     auto data = ObjectUtils::ToStreamData(contents);
@@ -49,7 +49,7 @@ std::string PageTextExtractor::ReadContent(DictionaryObjectHandle* page, std::ve
     return data.value_or("");
 }
 
-std::string PageTextExtractor::JoinStreams(ArrayObjectHandle* streams, std::vector<std::string>& problems) {
+std::string PageTextExtractor::JoinStreams(ArrayObjectHandle* streams, PageText& output) {
     std::string result;
     auto size = ObjectUtils::GetArraySize(streams);
 
@@ -57,7 +57,7 @@ std::string PageTextExtractor::JoinStreams(ArrayObjectHandle* streams, std::vect
         auto stream = ObjectUtils::GetArrayItem(streams, i);
         auto data = ObjectUtils::ToStreamData(stream);
         if (!data.has_value()) {
-            problems.push_back("Failed to read a content stream");
+            output.AddProblem("Failed to read a content stream");
             continue;
         }
 

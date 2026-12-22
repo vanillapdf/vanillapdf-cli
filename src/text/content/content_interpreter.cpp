@@ -245,7 +245,7 @@ void ContentInterpreter::RestoreState() {
 
 // An extended graphics state can select a font as well
 void ContentInterpreter::ApplyGraphicsState(const std::string& name) {
-    auto state = m_resources->FindGraphicsState(name);
+    auto* state = m_resources->FindGraphicsState(name);
     auto font = ObjectUtils::FindArray(state, "Font");
     if (ObjectUtils::GetArraySize(font) != 2) {
         return;
@@ -321,7 +321,7 @@ void ContentInterpreter::ShowTextArray(ContentOperationHandle* operation) {
 
 // Images are the other kind of external object and have no text
 void ContentInterpreter::DrawExternalObject(const std::string& name) {
-    auto object = m_resources->FindExternalObject(name);
+    auto* object = m_resources->FindExternalObject(name);
     auto dictionary = ObjectUtils::ToDictionary(object);
     auto subtype = ObjectUtils::FindName(dictionary, "Subtype").value_or("");
     if (subtype == "Form" && CanDrawForm(object)) {
@@ -335,26 +335,44 @@ bool ContentInterpreter::CanDrawForm(ObjectHandle* form) const {
     return !is_being_drawn && !m_has_excessive_forms && m_forms.size() < MAXIMUM_FORM_DEPTH;
 }
 
-bool ContentInterpreter::CountForm(std::size_t content_size) {
-    if (m_form_count >= MAXIMUM_FORM_COUNT || content_size > MAXIMUM_FORM_CONTENT_SIZE - m_form_content_size) {
-        m_output.problems.push_back("The page draws too many forms, the rest is left out");
-        m_has_excessive_forms = true;
+bool ContentInterpreter::CountForm() {
+    if (m_form_count >= MAXIMUM_FORM_COUNT) {
+        ReportExcessiveForms();
         return false;
     }
 
     m_form_count += 1;
-    m_form_content_size += content_size;
     return true;
 }
 
+bool ContentInterpreter::CountFormContent(std::size_t size) {
+    if (size > MAXIMUM_FORM_CONTENT_SIZE - m_form_content_size) {
+        ReportExcessiveForms();
+        return false;
+    }
+
+    m_form_content_size += size;
+    return true;
+}
+
+void ContentInterpreter::ReportExcessiveForms() {
+    m_output.AddProblem("The page draws too many forms, the rest is left out");
+    m_has_excessive_forms = true;
+}
+
 void ContentInterpreter::DrawForm(const std::string& name, ObjectHandle* form) {
-    auto content = ObjectUtils::ToStreamData(form);
-    if (!content.has_value()) {
-        m_output.problems.push_back("Failed to read form " + name);
+    // Counted before reading it, as forms that cannot be read take time as well
+    if (!CountForm()) {
         return;
     }
 
-    if (!CountForm(content->size())) {
+    auto content = ObjectUtils::ToStreamData(form);
+    if (!content.has_value()) {
+        m_output.AddProblem("Failed to read form " + name);
+        return;
+    }
+
+    if (!CountFormContent(content->size())) {
         return;
     }
 
@@ -379,7 +397,7 @@ void ContentInterpreter::DrawForm(const std::string& name, ObjectHandle* form) {
     try {
         ProcessContent(content.value(), resources);
     } catch (const PdfException& ex) {
-        m_output.problems.push_back("Failed to read form " + name + ": " + ex.what());
+        m_output.AddProblem("Failed to read form " + name + ": " + ex.what());
     }
 
     m_forms.pop_back();

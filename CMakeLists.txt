@@ -104,6 +104,7 @@ add_executable(vanillapdf-cli
     src/text/content/page_geometry.h
     src/text/content/page_geometry.cpp
     src/text/content/page_text.h
+    src/text/content/page_text.cpp
     src/text/content/page_text_extractor.h
     src/text/content/page_text_extractor.cpp
     src/text/content/text_renderer.h

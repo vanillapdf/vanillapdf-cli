@@ -7,7 +7,6 @@
 #include <vanillapdf/c_vanillapdf_api.h>
 
 #include <string>
-#include <vector>
 
 namespace vanillapdf {
 namespace cli {
@@ -27,8 +26,8 @@ public:
 
 private:
     // The streams of a page form a single one, divided between tokens
-    static std::string ReadContent(DictionaryObjectHandle* page, std::vector<std::string>& problems);
-    static std::string JoinStreams(ArrayObjectHandle* streams, std::vector<std::string>& problems);
+    static std::string ReadContent(DictionaryObjectHandle* page, PageText& output);
+    static std::string JoinStreams(ArrayObjectHandle* streams, PageText& output);
 
     FileHandle* m_file = nullptr;
     FontCache m_font_cache;

@@ -26,14 +26,28 @@ std::shared_ptr<const FontBase> ContentResources::FindFont(const std::string& na
     return font;
 }
 
-DictionaryObjectGuard ContentResources::FindGraphicsState(const std::string& name) const {
+DictionaryObjectHandle* ContentResources::FindGraphicsState(const std::string& name) {
+    auto known_state = m_graphics_states.find(name);
+    if (known_state != m_graphics_states.end()) {
+        return known_state->second;
+    }
+
     auto states = ObjectUtils::FindDictionary(m_dictionary, "ExtGState");
-    return ObjectUtils::FindDictionary(states, name);
+    auto& state = m_graphics_states[name];
+    state = ObjectUtils::FindDictionary(states, name);
+    return state;
 }
 
-ObjectGuard ContentResources::FindExternalObject(const std::string& name) const {
+ObjectHandle* ContentResources::FindExternalObject(const std::string& name) {
+    auto known_object = m_external_objects.find(name);
+    if (known_object != m_external_objects.end()) {
+        return known_object->second;
+    }
+
     auto objects = ObjectUtils::FindDictionary(m_dictionary, "XObject");
-    return ObjectUtils::FindObject(objects, name);
+    auto& object = m_external_objects[name];
+    object = ObjectUtils::FindObject(objects, name);
+    return object;
 }
 
 } // text

@@ -206,3 +206,12 @@ TEST(TextRenderer, LimitsTheStringSize) {
     EXPECT_EQ(page.fonts["Fake"].total, TextRenderer::MAXIMUM_STRING_SIZE);
     EXPECT_EQ(page.problems.size(), 1u);
 }
+
+TEST(PageText, LimitsTheProblems) {
+    PageText page;
+    for (std::size_t i = 0; i <= PageText::MAXIMUM_PROBLEM_COUNT; i++) {
+        page.AddProblem("problem");
+    }
+
+    EXPECT_EQ(page.problems.size(), PageText::MAXIMUM_PROBLEM_COUNT);
+}

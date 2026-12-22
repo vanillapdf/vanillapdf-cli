@@ -116,7 +116,7 @@ bool TextRenderer::HasSpaceFor(const TextGlyph& glyph) const {
 
 void TextRenderer::ReportExcessiveText() {
     if (!m_has_excessive_text) {
-        m_output.problems.push_back("The page has too much text, the rest is left out");
+        m_output.AddProblem("The page has too much text, the rest is left out");
         m_has_excessive_text = true;
     }
 }
