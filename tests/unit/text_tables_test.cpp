@@ -3,6 +3,7 @@
 
 #include <gtest/gtest.h>
 
+#include "text/extraction_limits.h"
 #include "text/fonts/encoding_tables.h"
 #include "text/fonts/encoding_tables_data.h"
 #include "text/fonts/font_metrics.h"
@@ -119,11 +120,11 @@ TEST(FontMetrics, FindsWidths) {
 TEST(GlyphList, CutsOffExcessiveText) {
     std::string ligature;
     std::string code_points = "uni";
-    for (std::size_t i = 0; i <= GlyphList::MAXIMUM_TEXT_LENGTH; i++) {
+    for (std::size_t i = 0; i <= ExtractionLimits::MAXIMUM_CHARACTER_TEXT_LENGTH; i++) {
         ligature += "A_";
         code_points += "0041";
     }
 
-    EXPECT_EQ(GlyphList::ToUnicode(ligature).size(), GlyphList::MAXIMUM_TEXT_LENGTH);
-    EXPECT_EQ(GlyphList::ToUnicode(code_points).size(), GlyphList::MAXIMUM_TEXT_LENGTH);
+    EXPECT_EQ(GlyphList::ToUnicode(ligature).size(), ExtractionLimits::MAXIMUM_CHARACTER_TEXT_LENGTH);
+    EXPECT_EQ(GlyphList::ToUnicode(code_points).size(), ExtractionLimits::MAXIMUM_CHARACTER_TEXT_LENGTH);
 }

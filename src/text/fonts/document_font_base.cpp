@@ -53,6 +53,10 @@ std::shared_ptr<const std::string> DocumentFontBase::GetName() const {
     return m_name;
 }
 
+std::optional<std::string> DocumentFontBase::GetProblem() const {
+    return std::nullopt;
+}
+
 std::optional<std::u32string> DocumentFontBase::FindUnicode(std::uint32_t code) const {
     std::optional<std::u32string> result;
     if (m_to_unicode.has_value()) {

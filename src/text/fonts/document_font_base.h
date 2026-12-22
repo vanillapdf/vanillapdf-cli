@@ -23,6 +23,7 @@ public:
     bool IsVertical() const override;
     double GetHeight() const override;
     std::shared_ptr<const std::string> GetName() const override;
+    std::optional<std::string> GetProblem() const override;
 
 protected:
     // Widths of all fonts but Type3 are in 1/1000 of the font size

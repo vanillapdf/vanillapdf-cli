@@ -1,5 +1,7 @@
+#include <cstddef>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -8,6 +10,7 @@
 
 #include "text/content/matrix.h"
 #include "text/content/text_renderer.h"
+#include "text/extraction_limits.h"
 
 using namespace vanillapdf::cli::text;
 
@@ -17,18 +20,16 @@ public:
     explicit FakeFont(bool vertical) : m_vertical(vertical) {
     }
 
-    std::vector<FontGlyph> Decode(std::string_view data) const override {
-        std::vector<FontGlyph> result;
-        for (char character : data) {
-            FontGlyph glyph;
-            glyph.text = std::u32string(1, static_cast<unsigned char>(character));
-            glyph.advance = m_vertical ? -0.5 : 0.5;
-            glyph.is_word_space = character == ' ';
-            glyph.is_unmapped = character == '?';
-            result.push_back(glyph);
-        }
+    FontGlyph DecodeNext(std::string_view data, std::size_t& position) const override {
+        auto character = data[position];
+        position += 1;
 
-        return result;
+        FontGlyph glyph;
+        glyph.text = std::u32string(1, static_cast<unsigned char>(character));
+        glyph.advance = m_vertical ? -0.5 : 0.5;
+        glyph.is_word_space = character == ' ';
+        glyph.is_unmapped = character == '?';
+        return glyph;
     }
 
     bool IsVertical() const override {
@@ -42,6 +43,12 @@ public:
     std::shared_ptr<const std::string> GetName() const override {
         return m_name;
     }
+
+    std::optional<std::string> GetProblem() const override {
+        return m_problem;
+    }
+
+    std::optional<std::string> m_problem;
 
 private:
     bool m_vertical = false;
@@ -181,37 +188,57 @@ TEST(TextRenderer, LimitsTheGlyphCount) {
 
     // Without an advance, every glyph stays on the page
     state.character_spacing = -5;
-    std::string half(TextRenderer::MAXIMUM_GLYPH_COUNT / 2, 'a');
+    std::string half(ExtractionLimits::MAXIMUM_GLYPH_COUNT / 2, 'a');
 
     TextRenderer renderer(page);
     renderer.SetLineMatrix(Matrix::CreateTranslation(10, 50));
     renderer.ShowString(state, half);
     renderer.ShowString(state, half);
-    EXPECT_EQ(page.glyphs.size(), TextRenderer::MAXIMUM_GLYPH_COUNT);
+    EXPECT_EQ(page.glyphs.size(), ExtractionLimits::MAXIMUM_GLYPH_COUNT);
     EXPECT_TRUE(page.problems.empty());
 
     renderer.ShowString(state, "a");
     renderer.ShowString(state, "a");
-    EXPECT_EQ(page.glyphs.size(), TextRenderer::MAXIMUM_GLYPH_COUNT);
+    EXPECT_EQ(page.glyphs.size(), ExtractionLimits::MAXIMUM_GLYPH_COUNT);
     EXPECT_EQ(page.problems.size(), 1u);
 }
 
-TEST(TextRenderer, LimitsTheStringSize) {
+TEST(TextRenderer, KeepsTextAfterLongStrings) {
     auto page = make_page();
     auto state = make_state();
-    std::string data(TextRenderer::MAXIMUM_STRING_SIZE + 1, 'a');
+    std::string long_string(2000000, 'a');
 
+    // Nearly all of it is beyond the edge of the page
     TextRenderer renderer(page);
-    renderer.ShowString(state, data);
-    EXPECT_EQ(page.fonts["Fake"].total, TextRenderer::MAXIMUM_STRING_SIZE);
-    EXPECT_EQ(page.problems.size(), 1u);
+    renderer.ShowString(state, long_string);
+    auto glyph_count = page.glyphs.size();
+    EXPECT_EQ(page.fonts["Fake"].total, long_string.size());
+
+    renderer.SetLineMatrix(Matrix::CreateTranslation(10, 50));
+    renderer.ShowString(state, "b");
+    EXPECT_EQ(page.glyphs.size(), glyph_count + 1);
+    EXPECT_TRUE(page.problems.empty());
 }
 
-TEST(PageText, LimitsTheProblems) {
-    PageText page;
-    for (std::size_t i = 0; i <= PageText::MAXIMUM_PROBLEM_COUNT; i++) {
-        page.AddProblem("problem");
-    }
+TEST(TextRenderer, ReportsProblemsOfFonts) {
+    auto page = make_page();
+    auto state = make_state();
+    auto font = std::make_shared<FakeFont>(false);
+    font->m_problem = "broken";
+    state.font = font;
 
-    EXPECT_EQ(page.problems.size(), PageText::MAXIMUM_PROBLEM_COUNT);
+    TextRenderer renderer(page);
+    renderer.ShowString(state, "a");
+    renderer.ShowString(state, "b");
+    EXPECT_EQ(page.problems, std::vector<std::string>(1, "broken"));
+}
+
+TEST(PageText, SkipsDuplicateProblems) {
+    PageText page;
+    page.AddProblem("second");
+    page.AddProblem("first");
+    page.AddProblem("second");
+
+    std::vector<std::string> expected = {"second", "first"};
+    EXPECT_EQ(page.problems, expected);
 }

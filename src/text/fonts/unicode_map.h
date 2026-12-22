@@ -1,7 +1,6 @@
 #ifndef _VANILLAPDF_CLI_UNICODE_MAP_H
 #define _VANILLAPDF_CLI_UNICODE_MAP_H
 
-#include <cstddef>
 #include <cstdint>
 #include <map>
 #include <optional>
@@ -17,10 +16,6 @@ namespace text {
  */
 class UnicodeMap {
 public:
-    // A CMap string has at most 512 bytes. Longer text is cut off, as every use of the
-    // character would repeat it.
-    static constexpr std::size_t MAXIMUM_TEXT_LENGTH = 256;
-
     void AddCharacter(std::uint32_t code, const std::u32string& text);
 
     /**

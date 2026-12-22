@@ -17,7 +17,7 @@ class SimpleFont : public DocumentFontBase {
 public:
     explicit SimpleFont(DictionaryObjectHandle* dictionary);
 
-    std::vector<FontGlyph> Decode(std::string_view data) const override;
+    FontGlyph DecodeNext(std::string_view data, std::size_t& position) const override;
 
 protected:
     // Applies a different scale to the widths than the usual GLYPH_UNIT

@@ -1,4 +1,5 @@
 #include "text/content/text_renderer.h"
+#include "text/extraction_limits.h"
 
 #include <cmath>
 
@@ -34,17 +35,17 @@ void TextRenderer::ShowString(const GraphicsState& state, const std::string& dat
         return;
     }
 
-    std::string_view shown_data = data;
-    if (shown_data.size() > MAXIMUM_STRING_SIZE) {
-        shown_data = shown_data.substr(0, MAXIMUM_STRING_SIZE);
-        ReportExcessiveText();
+    auto problem = state.font->GetProblem();
+    if (problem.has_value()) {
+        m_output.AddProblem(problem.value());
     }
 
     auto font_name = state.font->GetName();
     auto& statistics = m_output.fonts[*font_name];
-    auto glyphs = state.font->Decode(shown_data);
+    std::size_t position = 0;
 
-    for (const auto& glyph : glyphs) {
+    while (position < data.size() && !m_has_excessive_text) {
+        auto glyph = state.font->DecodeNext(data, position);
         statistics.total += 1;
         if (glyph.is_unmapped) {
             statistics.unmapped += 1;
@@ -110,8 +111,8 @@ void TextRenderer::AddGlyph(const GraphicsState& state, const FontGlyph& glyph, 
 }
 
 bool TextRenderer::HasSpaceFor(const TextGlyph& glyph) const {
-    return m_output.glyphs.size() < MAXIMUM_GLYPH_COUNT
-        && glyph.text.size() <= MAXIMUM_TEXT_LENGTH - m_text_length;
+    return m_output.glyphs.size() < ExtractionLimits::MAXIMUM_GLYPH_COUNT
+        && glyph.text.size() <= ExtractionLimits::MAXIMUM_TEXT_LENGTH - m_text_length;
 }
 
 void TextRenderer::ReportExcessiveText() {

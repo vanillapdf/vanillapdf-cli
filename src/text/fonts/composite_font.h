@@ -16,8 +16,9 @@ class CompositeFont : public DocumentFontBase {
 public:
     explicit CompositeFont(DictionaryObjectHandle* dictionary);
 
-    std::vector<FontGlyph> Decode(std::string_view data) const override;
+    FontGlyph DecodeNext(std::string_view data, std::size_t& position) const override;
     bool IsVertical() const override;
+    std::optional<std::string> GetProblem() const override;
 
 private:
     static CMap LoadEncoding(DictionaryObjectHandle* dictionary);

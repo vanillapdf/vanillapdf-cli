@@ -1,4 +1,5 @@
 #include "text/content/content_interpreter.h"
+#include "text/extraction_limits.h"
 #include "utils/error.h"
 #include "utils/object_utils.h"
 
@@ -20,11 +21,8 @@ void ContentInterpreter::Run(const std::string& content, DictionaryObjectHandle*
 }
 
 ContentInstructionCollectionGuard ContentInterpreter::Parse(const std::string& content) const {
-    // The C API takes a mutable pointer, but copies the data
-    auto* data = const_cast<char*>(content.data());
-
     BufferGuard buffer;
-    THROW_IF_NOT_SUCCESS(Buffer_CreateFromData(data, content.size(), buffer.out()),
+    THROW_IF_NOT_SUCCESS(Buffer_CreateFromData(content.data(), content.size(), buffer.out()),
         "Failed to create content buffer");
 
     InputStreamGuard stream;
@@ -231,7 +229,7 @@ void ContentInterpreter::ProcessTextPositionOperator(ContentOperatorType type, c
 }
 
 void ContentInterpreter::SaveState() {
-    if (m_saved_states.size() < MAXIMUM_STATE_DEPTH) {
+    if (m_saved_states.size() < ExtractionLimits::MAXIMUM_STATE_DEPTH) {
         m_saved_states.push_back(m_state);
     }
 }
@@ -332,11 +330,11 @@ void ContentInterpreter::DrawExternalObject(const std::string& name) {
 // A form that draws itself would never end
 bool ContentInterpreter::CanDrawForm(ObjectHandle* form) const {
     bool is_being_drawn = std::find(m_forms.begin(), m_forms.end(), form) != m_forms.end();
-    return !is_being_drawn && !m_has_excessive_forms && m_forms.size() < MAXIMUM_FORM_DEPTH;
+    return !is_being_drawn && !m_has_excessive_forms && m_forms.size() < ExtractionLimits::MAXIMUM_FORM_DEPTH;
 }
 
 bool ContentInterpreter::CountForm() {
-    if (m_form_count >= MAXIMUM_FORM_COUNT) {
+    if (m_form_count >= ExtractionLimits::MAXIMUM_FORM_COUNT) {
         ReportExcessiveForms();
         return false;
     }
@@ -346,7 +344,7 @@ bool ContentInterpreter::CountForm() {
 }
 
 bool ContentInterpreter::CountFormContent(std::size_t size) {
-    if (size > MAXIMUM_FORM_CONTENT_SIZE - m_form_content_size) {
+    if (size > ExtractionLimits::MAXIMUM_FORM_CONTENT_SIZE - m_form_content_size) {
         ReportExcessiveForms();
         return false;
     }

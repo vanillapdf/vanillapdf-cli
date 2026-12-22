@@ -109,6 +109,9 @@ add_executable(vanillapdf-cli
     src/text/content/page_text_extractor.cpp
     src/text/content/text_renderer.h
     src/text/content/text_renderer.cpp
+    src/text/extraction_limits.h
+    src/text/fonts/advance_map.h
+    src/text/fonts/advance_map.cpp
     src/text/fonts/byte_reader.h
     src/text/fonts/byte_reader.cpp
     src/text/fonts/cff_charset.h

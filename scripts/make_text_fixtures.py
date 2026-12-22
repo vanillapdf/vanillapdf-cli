@@ -183,6 +183,14 @@ def main():
          "/Widths [500 500] /ToUnicode 5 0 R >>",
          [stream(cmap("2 beginbfchar\n<61> <" + "0058" * 1000 + ">\n<62> <0059>\nendbfchar", "<00> <FF>"))])
 
+    # The same long list of widths over and over
+    page(output / "repeated_widths.pdf",
+         "BT /F1 12 Tf 20 150 Td <0041> Tj ET",
+         "/F1 << /Type /Font /Subtype /Type0 /BaseFont /Custom /Encoding /Identity-H /ToUnicode /Identity-H\n"
+         "/DescendantFonts [5 0 R] >>",
+         ["<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Custom /W [" + "0 6 0 R " * 1100 + "] >>",
+          "[" + "500 " * 1000 + "]"])
+
     # Far fewer pages than the page tree claims
     write_pdf(output / "missing_pages.pdf", [
         "<< /Type /Catalog /Pages 2 0 R >>",

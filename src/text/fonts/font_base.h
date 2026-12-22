@@ -1,10 +1,11 @@
 #ifndef _VANILLAPDF_CLI_FONT_BASE_H
 #define _VANILLAPDF_CLI_FONT_BASE_H
 
+#include <cstddef>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
-#include <vector>
 
 namespace vanillapdf {
 namespace cli {
@@ -36,7 +37,12 @@ class FontBase {
 public:
     virtual ~FontBase() = default;
 
-    virtual std::vector<FontGlyph> Decode(std::string_view data) const = 0;
+    /**
+     * @brief Decodes the character at a position of a shown string, and moves past it.
+     *
+     * The position must be within the string. It always moves by at least one byte.
+     */
+    virtual FontGlyph DecodeNext(std::string_view data, std::size_t& position) const = 0;
 
     virtual bool IsVertical() const = 0;
 
@@ -51,6 +57,11 @@ public:
      * @brief The font name without a subset tag.
      */
     virtual std::shared_ptr<const std::string> GetName() const = 0;
+
+    /**
+     * @brief What is wrong with the font, if its text can be affected.
+     */
+    virtual std::optional<std::string> GetProblem() const = 0;
 };
 
 } // text

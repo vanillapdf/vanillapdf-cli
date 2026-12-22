@@ -34,16 +34,6 @@ public:
     void Run(const std::string& content, DictionaryObjectHandle* resources, const Matrix& transformation);
 
 private:
-    static constexpr std::size_t MAXIMUM_FORM_DEPTH = 32;
-
-    // Forms that draw each other many times would take forever, even though each of
-    // them is small
-    static constexpr std::size_t MAXIMUM_FORM_COUNT = 50000;
-    static constexpr std::size_t MAXIMUM_FORM_CONTENT_SIZE = 64 * 1024 * 1024;
-
-    // Real content saves a few dozen states at most
-    static constexpr std::size_t MAXIMUM_STATE_DEPTH = 10000;
-
     // Walking through the parsed content
     ContentInstructionCollectionGuard Parse(const std::string& content) const;
     void ProcessContent(const std::string& content, ContentResources& resources);

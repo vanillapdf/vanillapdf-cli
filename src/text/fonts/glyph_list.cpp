@@ -1,4 +1,5 @@
 #include "text/fonts/glyph_list.h"
+#include "text/extraction_limits.h"
 #include "utils/number_utils.h"
 #include "utils/unicode_utils.h"
 
@@ -48,14 +49,14 @@ std::u32string GlyphList::ToUnicode(std::string_view name, GlyphNameSet name_set
     std::u32string result;
 
     std::size_t start = 0;
-    while (start < base_name.size() && result.size() < MAXIMUM_TEXT_LENGTH) {
+    while (start < base_name.size() && result.size() < ExtractionLimits::MAXIMUM_CHARACTER_TEXT_LENGTH) {
         auto end = std::min(base_name.find('_', start), base_name.size());
         auto component = base_name.substr(start, end - start);
         result += ComponentToUnicode(component, name_set);
         start = end + 1;
     }
 
-    return result.substr(0, MAXIMUM_TEXT_LENGTH);
+    return result.substr(0, ExtractionLimits::MAXIMUM_CHARACTER_TEXT_LENGTH);
 }
 
 std::u32string GlyphList::ComponentToUnicode(std::string_view name, GlyphNameSet name_set) {

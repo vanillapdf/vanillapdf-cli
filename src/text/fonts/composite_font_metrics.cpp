@@ -1,4 +1,5 @@
 #include "text/fonts/composite_font_metrics.h"
+#include "text/extraction_limits.h"
 #include "utils/math_utils.h"
 #include "utils/object_utils.h"
 
@@ -29,8 +30,11 @@ double CompositeFontMetrics::GetAdvance(std::optional<std::uint32_t> cid) const 
         return m_default_advance;
     }
 
-    auto advance = m_advances.find(cid.value());
-    return advance != m_advances.end() ? advance->second : m_default_advance;
+    return m_advances.Find(cid.value()).value_or(m_default_advance);
+}
+
+bool CompositeFontMetrics::HasExcessiveWidths() const {
+    return m_has_excessive_widths;
 }
 
 std::uint32_t CompositeFontMetrics::ToCID(double number) {
@@ -42,7 +46,7 @@ void CompositeFontMetrics::LoadAdvances(ArrayObjectHandle* entries, size_type va
     auto size = ObjectUtils::GetArraySize(entries);
     size_type position = 0;
 
-    while (position + 1 < size) {
+    while (position + 1 < size && !m_has_excessive_widths) {
         auto first = ToCID(ObjectUtils::GetArrayNumber(entries, position, 0));
         auto second = ObjectUtils::GetArrayItem(entries, position + 1);
         auto list = ObjectUtils::ToArray(second);
@@ -55,12 +59,7 @@ void CompositeFontMetrics::LoadAdvances(ArrayObjectHandle* entries, size_type va
 
         auto last = ToCID(ObjectUtils::ToNumber(second).value_or(0));
         auto advance = ObjectUtils::GetArrayNumber(entries, position + 2, 0);
-        for (auto cid = first; cid <= last; cid++) {
-            if (!SetAdvance(cid, advance)) {
-                return;
-            }
-        }
-
+        m_advances.SetRange(first, last, advance);
         position += 2 + values_per_character;
     }
 }
@@ -77,21 +76,15 @@ void CompositeFontMetrics::LoadList(ArrayObjectHandle* list, std::uint32_t first
             return;
         }
 
-        auto advance = ObjectUtils::GetArrayNumber(list, position.value(), 0);
-        if (!SetAdvance(cid.value(), advance)) {
+        if (m_width_count >= ExtractionLimits::MAXIMUM_WIDTH_COUNT) {
+            m_has_excessive_widths = true;
             return;
         }
-    }
-}
 
-bool CompositeFontMetrics::SetAdvance(std::uint32_t cid, double advance) {
-    if (m_assignment_count >= MAXIMUM_ASSIGNMENT_COUNT) {
-        return false;
+        auto advance = ObjectUtils::GetArrayNumber(list, position.value(), 0);
+        m_advances.SetRange(cid.value(), cid.value(), advance);
+        m_width_count += 1;
     }
-
-    m_advances[cid] = advance;
-    m_assignment_count += 1;
-    return true;
 }
 
 } // text

@@ -5,7 +5,8 @@ namespace cli {
 namespace text {
 
 void PageText::AddProblem(const std::string& problem) {
-    if (problems.size() < MAXIMUM_PROBLEM_COUNT) {
+    bool is_new = known_problems.insert(problem).second;
+    if (is_new) {
         problems.push_back(problem);
     }
 }

@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -24,11 +25,8 @@ struct FontStatistics {
  * @brief The text of a page, in the order it was drawn.
  */
 struct PageText {
-    // More than anybody reads
-    static constexpr std::size_t MAXIMUM_PROBLEM_COUNT = 100;
-
     /**
-     * @brief Adds a problem, unless there are too many of them already.
+     * @brief Adds a problem, unless the page has the same one already.
      */
     void AddProblem(const std::string& problem);
 
@@ -39,6 +37,9 @@ struct PageText {
 
     // Parts of the page that could not be read
     std::vector<std::string> problems;
+
+    // The same problems again, to find duplicates quickly
+    std::set<std::string> known_problems;
 
     // By font name
     std::map<std::string, FontStatistics> fonts;

@@ -8,7 +8,6 @@
 
 #include <cstddef>
 #include <string>
-#include <string_view>
 
 namespace vanillapdf {
 namespace cli {
@@ -25,12 +24,6 @@ public:
         Matrix text_matrix;
         Matrix line_matrix;
     };
-
-    // A small file can expand to text that exhausts the memory. The most crowded real
-    // pages have around a hundred thousand characters.
-    static constexpr std::size_t MAXIMUM_GLYPH_COUNT = 1000000;
-    static constexpr std::size_t MAXIMUM_TEXT_LENGTH = 4000000;
-    static constexpr std::size_t MAXIMUM_STRING_SIZE = 1000000;
 
     explicit TextRenderer(PageText& output);
 

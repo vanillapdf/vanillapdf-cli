@@ -63,17 +63,10 @@ void SimpleFont::RescaleWidths(double unit) {
     }
 }
 
-std::vector<FontGlyph> SimpleFont::Decode(std::string_view data) const {
-    std::vector<FontGlyph> result;
-    result.reserve(data.size());
-
-    for (char character : data) {
-        auto code = static_cast<std::uint8_t>(character);
-        auto glyph = DecodeCode(code);
-        result.push_back(glyph);
-    }
-
-    return result;
+FontGlyph SimpleFont::DecodeNext(std::string_view data, std::size_t& position) const {
+    auto code = static_cast<std::uint8_t>(data[position]);
+    position += 1;
+    return DecodeCode(code);
 }
 
 FontGlyph SimpleFont::DecodeCode(std::uint8_t code) const {

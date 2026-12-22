@@ -67,6 +67,7 @@ set_tests_properties(cli_extract_text_onto_input PROPERTIES
 
 # Small files that expand to an unreasonable amount of work
 add_extract_text_test(form_bomb form_bomb form_bomb.txt EXIT_CODE 1)
+add_extract_text_test(repeated_widths repeated_widths repeated_widths.txt EXIT_CODE 1)
 add_extract_text_test(long_character long_character long_character.txt)
 add_extract_text_test(broken_form_bomb broken_form_bomb broken_form_bomb.txt EXIT_CODE 1)
 add_extract_text_test(damaged_form damaged_form damaged_form.txt)
