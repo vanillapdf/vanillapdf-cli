@@ -1,3 +1,4 @@
+#include <limits>
 #include <memory>
 #include <optional>
 #include <sstream>
@@ -75,4 +76,22 @@ TEST(JSONTextWriter, WritesADocumentWithoutPages) {
     writer.Begin();
     writer.End();
     EXPECT_TRUE(nlohmann::json::parse(output.str())["pages"].empty());
+}
+
+TEST(JSONTextWriter, WritesHugeAndInvalidNumbers) {
+    auto page = make_page();
+    page.width = 1e307;
+    page.height = std::numeric_limits<double>::infinity();
+    page.glyphs[0].x = std::numeric_limits<double>::quiet_NaN();
+
+    std::ostringstream output;
+    JSONTextWriter writer(output, std::make_unique<FakeFormatter>());
+    writer.Begin();
+    writer.WritePage(1, page);
+    writer.End();
+
+    auto result = nlohmann::json::parse(output.str())["pages"][0];
+    EXPECT_EQ(result["width"], 1e307);
+    EXPECT_TRUE(result["height"].is_null());
+    EXPECT_TRUE(result["spans"][0]["x"].is_null());
 }

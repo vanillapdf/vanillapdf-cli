@@ -78,6 +78,23 @@ add_test(NAME cli_extract_text_missing_pages
 set_tests_properties(cli_extract_text_missing_pages PROPERTIES
     TIMEOUT 120 PASS_REGULAR_EXPRESSION "Warning: page 102: Too many pages are missing")
 
+# A title with a shadow is printed once
+add_extract_text_test(shadow shadow shadow.txt)
+
+# Valid JSON even for a page too large to round its size
+add_extract_text_test(huge_page huge_page huge_page.json ARGUMENTS --json)
+
+# Names from the document must not control the terminal
+add_test(NAME cli_extract_text_control_characters_warning
+    COMMAND vanillapdf-cli extract-text "${CLI_FIXTURES}/text/control_characters.pdf")
+set_tests_properties(cli_extract_text_control_characters_warning PROPERTIES
+    PASS_REGULAR_EXPRESSION "Failed to read form Form.x1B.2J")
+
+add_test(NAME cli_extract_text_control_characters_font
+    COMMAND vanillapdf-cli -v extract-text "${CLI_FIXTURES}/text/control_characters.pdf")
+set_tests_properties(cli_extract_text_control_characters_font PROPERTIES
+    PASS_REGULAR_EXPRESSION "Font Font.x1B.2J: 4 characters")
+
 # Encrypted input
 add_test(NAME cli_extract_text_encrypt
     COMMAND vanillapdf-cli encrypt add "${CLI_FIXTURES}/text/standard_font.pdf"

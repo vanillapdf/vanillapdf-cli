@@ -7,6 +7,7 @@
 #include "utils/error.h"
 #include "utils/handle_guard.h"
 #include "utils/page_range.h"
+#include "utils/unicode_utils.h"
 
 #include <CLI/CLI.hpp>
 
@@ -204,13 +205,16 @@ std::optional<text::PageText> ExtractTextCommand::ExtractPage(text::PageTextExtr
 }
 
 void ExtractTextCommand::ReportProblem(size_type page_number, const std::string& problem) {
-    std::cerr << "Warning: page " << page_number << ": " << problem << "\n";
+    // Problems contain names from the document
+    auto escaped_problem = UnicodeUtils::EscapeControlCharacters(problem);
+    std::cerr << "Warning: page " << page_number << ": " << escaped_problem << "\n";
     m_exit_code = VANILLAPDF_CLI_ERROR_FAILURE;
 }
 
 void ExtractTextCommand::PrintFontSummary() const {
     for (const auto& [name, statistics] : m_fonts) {
-        std::cerr << "Font " << (name.empty() ? "<unnamed>" : name) << ": " << statistics.total
+        auto escaped_name = UnicodeUtils::EscapeControlCharacters(name);
+        std::cerr << "Font " << (name.empty() ? "<unnamed>" : escaped_name) << ": " << statistics.total
             << " characters, " << statistics.unmapped << " without a Unicode value\n";
     }
 }

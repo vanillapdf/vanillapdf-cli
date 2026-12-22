@@ -1,0 +1,14 @@
+{
+  "pages": [
+    {
+      "page": 1,
+      "width": 1e+307,
+      "height": 200,
+      "rotation": 0,
+      "text": "text\n",
+      "spans": [
+        {"text": "text", "x": 20, "y": 40.4, "width": 19.34, "height": 12, "font": "Helvetica", "size": 12}
+      ]
+    }
+  ]
+}
