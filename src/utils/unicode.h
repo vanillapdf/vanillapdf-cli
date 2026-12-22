@@ -24,6 +24,9 @@ void append_utf8(char32_t code_point, std::string& output);
 
 std::string to_utf8(std::u32string_view text);
 
+// Replace every byte that is not part of valid UTF-8 with U+FFFD
+std::string sanitize_utf8(std::string_view text);
+
 // Replace the Latin ligatures U+FB00 to U+FB06 with their letters
 std::u32string expand_ligatures(std::u32string_view text);
 

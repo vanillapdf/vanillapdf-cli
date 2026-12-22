@@ -33,6 +33,12 @@ const double DUPLICATE_DISTANCE = 0.1;
 // The part of a line above the baseline, as fonts do not reliably specify it
 const double ASCENT = 0.8;
 
+// The characters of a line of text are never narrower than this on average
+const double MINIMUM_GRID_WIDTH = 0.25;
+
+// In points, for pages with hardly anything but tiny print
+const double MINIMUM_GRID_POINTS = 1.5;
+
 const double MINIMUM_FONT_SIZE = 0.01;
 const double SAME_DIRECTION_COSINE = 0.95;
 const double DUPLICATE_CELL_SIZE = 2.0;
@@ -227,24 +233,56 @@ std::vector<Line> build_lines(std::vector<Segment> segments) {
     return result;
 }
 
-// The width of a column of the character grid. Taken from the densest text, as
-// that is what would otherwise run into the column next to it.
-double grid_character_width(const std::vector<Segment>& segments) {
-    std::vector<double> widths;
+// The font size that half of the text does not exceed
+double median_size(std::vector<Segment> segments) {
+    std::sort(segments.begin(), segments.end(),
+        [](const Segment& left, const Segment& right) { return left.size < right.size; });
+
+    std::size_t total = 0;
     for (const auto& segment : segments) {
-        auto width = (segment.end - segment.start) / static_cast<double>(segment.text.size());
-        if (segment.text.size() >= 4 && width > 0) {
-            widths.push_back(width);
+        total += segment.text.size();
+    }
+
+    std::size_t passed = 0;
+    for (const auto& segment : segments) {
+        passed += segment.text.size();
+        if (passed * 2 >= total) {
+            return segment.size;
         }
     }
 
-    if (widths.empty()) {
-        return segments.front().size * 0.5;
+    return segments.back().size;
+}
+
+// The width of a column of the character grid. Taken from dense text, as that is
+// what would otherwise run into the column next to it. Tiny print and overlapping
+// text are denser than that, and would stretch the whole page.
+double grid_character_width(std::vector<Segment> segments) {
+    auto character_width = [](const Segment& segment) {
+        return (segment.end - segment.start) / static_cast<double>(segment.text.size());
+    };
+
+    std::sort(segments.begin(), segments.end(), [&](const Segment& left, const Segment& right) {
+        return character_width(left) < character_width(right);
+    });
+
+    std::size_t total = 0;
+    for (const auto& segment : segments) {
+        total += segment.text.size();
     }
 
-    auto position = widths.begin() + static_cast<std::ptrdiff_t>(widths.size() / 10);
-    std::nth_element(widths.begin(), position, widths.end());
-    return *position;
+    auto size = median_size(segments);
+    auto minimum = std::max(MINIMUM_GRID_WIDTH * size, MINIMUM_GRID_POINTS);
+    std::size_t passed = 0;
+    for (const auto& segment : segments) {
+        passed += segment.text.size();
+        auto width = character_width(segment);
+        if (width >= minimum && passed * 10 >= total) {
+            return width;
+        }
+    }
+
+    return minimum;
 }
 
 void append_group_layout(const DirectionGroup& group, std::string& output) {

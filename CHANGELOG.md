@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `extract-text` — extract text as UTF-8, in drawing order or arranged as on the
+  page (`--layout`), or as JSON with the position and font of every run (`--json`).
 - `sign add` accepts Ed25519 keys from PKCS#12 files, with `--digest sha512`.
 
 ### Changed

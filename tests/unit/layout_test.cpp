@@ -152,6 +152,19 @@ TEST(PhysicalLayout, WritesRotatedTextSeparately) {
     EXPECT_EQ(format_physical_layout(glyphs), "main text\n\nup\n");
 }
 
+// Text a tenth of the size of the rest must not make every gap ten times as wide
+TEST(PhysicalLayout, IgnoresTinyPrint) {
+    auto tiny = write(U"tiny", 0, 100);
+    for (std::size_t i = 0; i < tiny.size(); i++) {
+        tiny[i].x = static_cast<double>(i) * 0.5;
+        tiny[i].advance_x = 0.5;
+        tiny[i].font_size = 1;
+    }
+
+    auto glyphs = join({write(U"A longer line of normal text, then", 0, 20), write(U"more", 200, 20), tiny});
+    EXPECT_EQ(format_physical_layout(glyphs).find("more"), 40u);
+}
+
 TEST(PhysicalLayout, LimitsLineLength) {
     auto glyphs = join({write(U"near", 0, 20), write(U"far", 1e12, 20)});
     EXPECT_LT(format_physical_layout(glyphs).size(), 1100u);

@@ -140,7 +140,10 @@ TextFont::TextFont(DictionaryObjectHandle* dictionary) {
 
     auto full_name = base_font.value_or("");
     auto name = strip_subset_tag(full_name);
-    m_name = std::make_shared<const std::string>(name);
+
+    // Names are UTF-8 by convention only
+    auto printable_name = sanitize_utf8(name);
+    m_name = std::make_shared<const std::string>(printable_name);
 
     auto to_unicode = find_object(dictionary, "ToUnicode");
     auto to_unicode_data = to_stream_data(to_unicode);

@@ -26,6 +26,10 @@ namespace cli {
 
 namespace {
 
+// The page count is what the document claims. Listing the pages of a damaged one
+// must not exhaust the memory.
+const size_type MAXIMUM_PAGE_COUNT = 10000000;
+
 struct ExtractTextOptions {
     std::string input;
     std::string output;
@@ -150,6 +154,9 @@ int process_extract_text(const ExtractTextOptions& options) {
 
     size_type page_count = 0;
     THROW_IF_NOT_SUCCESS(PageTree_GetPageCount(page_tree, &page_count), "Failed to get page count");
+    if (page_count > MAXIMUM_PAGE_COUNT) {
+        throw PdfException(VANILLAPDF_ERROR_GENERAL, "The document has an invalid page count");
+    }
 
     auto pages = resolve_page_range(options.pages.empty() ? "1-last" : options.pages, page_count);
 

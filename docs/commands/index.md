@@ -11,6 +11,7 @@
 | [`compress`](compress.md) | Compress and optimise a PDF |
 | [`encrypt add`](encrypt.md#add) | Add password encryption (AES-256 by default) |
 | [`encrypt remove`](encrypt.md#remove) | Remove encryption |
+| [`extract-text`](extract-text.md) | Extract text, optionally with positions as JSON |
 | [`sign add`](sign.md#add) | Apply a digital signature (PKCS#12) |
 | [`sign list`](sign.md#list) | List signatures in a PDF |
 | [`sign verify`](sign.md#verify) | Verify signatures in a PDF |
@@ -20,13 +21,14 @@
 
 - **Input files** are positional arguments and must exist on disk.
 - **Output files** use `-o` / `--output` and are always required for write operations.
+  `extract-text` writes to standard output without it.
 - **Pages** are selected with a [page range](#page-ranges), numbered from 1.
 - Non-zero exit code on error; messages go to `stderr`.
 
 ## Page ranges
 
 Commands that work on some of a document's pages (`split`, `rotate`,
-`pages delete`) take a page range with `-p` / `--pages`: one argument made of
+`pages delete`, `extract-text`) take a page range with `-p` / `--pages`: one argument made of
 comma-separated entries.
 
 | Entry | Selects | Example (10-page document) |

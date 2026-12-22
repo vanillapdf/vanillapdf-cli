@@ -20,6 +20,52 @@ std::uint16_t read_utf16be_unit(std::string_view data, std::size_t position) {
     return static_cast<std::uint16_t>((high_byte << 8) | low_byte);
 }
 
+// The length of the UTF-8 sequence at the start of the text, or 0 if it is invalid
+std::size_t utf8_sequence_length(std::string_view text) {
+    auto lead = static_cast<std::uint8_t>(text[0]);
+    if (lead < 0x80) {
+        return 1;
+    }
+
+    std::size_t length = 0;
+    char32_t code_point = 0;
+    char32_t minimum = 0;
+    if ((lead & 0xE0) == 0xC0) {
+        length = 2;
+        code_point = lead & 0x1F;
+        minimum = 0x80;
+    } else if ((lead & 0xF0) == 0xE0) {
+        length = 3;
+        code_point = lead & 0x0F;
+        minimum = 0x800;
+    } else if ((lead & 0xF8) == 0xF0) {
+        length = 4;
+        code_point = lead & 0x07;
+        minimum = 0x10000;
+    }
+
+    if (length == 0 || length > text.size()) {
+        return 0;
+    }
+
+    for (std::size_t i = 1; i < length; i++) {
+        auto continuation = static_cast<std::uint8_t>(text[i]);
+        if ((continuation & 0xC0) != 0x80) {
+            return 0;
+        }
+
+        code_point = (code_point << 6) | (continuation & 0x3F);
+    }
+
+    // Overlong forms, surrogates and values beyond Unicode
+    bool is_surrogate = code_point >= 0xD800 && code_point <= 0xDFFF;
+    if (code_point < minimum || is_surrogate || code_point > 0x10FFFF) {
+        return 0;
+    }
+
+    return length;
+}
+
 } // namespace
 
 char32_t read_utf16be_code_point(std::string_view data, std::size_t& position) {
@@ -89,6 +135,25 @@ std::string to_utf8(std::u32string_view text) {
 
     for (auto code_point : text) {
         append_utf8(code_point, result);
+    }
+
+    return result;
+}
+
+std::string sanitize_utf8(std::string_view text) {
+    std::string result;
+    std::size_t position = 0;
+
+    while (position < text.size()) {
+        auto length = utf8_sequence_length(text.substr(position));
+        if (length == 0) {
+            append_utf8(REPLACEMENT_CHARACTER, result);
+            position += 1;
+            continue;
+        }
+
+        result += text.substr(position, length);
+        position += length;
     }
 
     return result;

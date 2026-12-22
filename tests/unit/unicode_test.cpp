@@ -8,6 +8,7 @@
 using namespace std::string_view_literals;
 using vanillapdf::cli::decode_utf16be;
 using vanillapdf::cli::expand_ligatures;
+using vanillapdf::cli::sanitize_utf8;
 using vanillapdf::cli::to_utf8;
 
 TEST(Unicode, EncodesEveryUtf8Length) {
@@ -35,6 +36,16 @@ TEST(Unicode, DecodesMalformedUtf16) {
     EXPECT_EQ(decode_utf16be("\xD8\x3D"sv), U"\uFFFD");
     EXPECT_EQ(decode_utf16be("\xDE\x00"sv), U"\uFFFD");
     EXPECT_EQ(decode_utf16be("\x00\x41\x00"sv), U"A");
+}
+
+TEST(Unicode, SanitizesUtf8) {
+    EXPECT_EQ(sanitize_utf8("caf\xC3\xA9 \xF0\x9F\x98\x80"), "caf\xC3\xA9 \xF0\x9F\x98\x80");
+    EXPECT_EQ(sanitize_utf8("caf\xE9!"), "caf\xEF\xBF\xBD!");
+
+    // Truncated, overlong and a surrogate
+    EXPECT_EQ(sanitize_utf8("\xE2\x82"), "\xEF\xBF\xBD\xEF\xBF\xBD");
+    EXPECT_EQ(sanitize_utf8("\xC0\x80"), "\xEF\xBF\xBD\xEF\xBF\xBD");
+    EXPECT_EQ(sanitize_utf8("\xED\xA0\x80"), "\xEF\xBF\xBD\xEF\xBF\xBD\xEF\xBF\xBD");
 }
 
 TEST(Unicode, ExpandsLigatures) {
