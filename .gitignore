@@ -25,3 +25,7 @@ docs/_build/
 wheelhouse/
 dist/
 .vcpkg-cache/
+
+# Snap build input and output
+snap/local/
+*.snap
