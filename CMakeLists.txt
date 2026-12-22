@@ -81,6 +81,8 @@ add_executable(vanillapdf-cli
     src/utils/page_range.cpp
     src/utils/unicode.h
     src/utils/unicode.cpp
+    src/text/cmap.h
+    src/text/cmap.cpp
     src/text/encoding_tables.h
     src/text/encoding_tables.cpp
     src/text/encoding_tables_data.h
