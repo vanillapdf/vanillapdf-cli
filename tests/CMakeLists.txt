@@ -7,6 +7,7 @@ add_executable(unit_tests
     unit/cmap_test.cpp
     unit/font_program_test.cpp
     unit/json_test.cpp
+    unit/layout_test.cpp
     unit/page_range_test.cpp
     unit/text_tables_test.cpp
     unit/unicode_test.cpp
@@ -22,6 +23,7 @@ add_executable(unit_tests
     ${CMAKE_SOURCE_DIR}/src/text/font_program.cpp
     ${CMAKE_SOURCE_DIR}/src/text/glyph_list.cpp
     ${CMAKE_SOURCE_DIR}/src/text/glyph_list_data.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/layout.cpp
 )
 target_link_libraries(unit_tests PRIVATE GTest::gtest_main fmt::fmt nlohmann_json::nlohmann_json)
 target_include_directories(unit_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)

@@ -101,6 +101,8 @@ add_executable(vanillapdf-cli
     src/text/glyph_list.cpp
     src/text/glyph_list_data.h
     src/text/glyph_list_data.cpp
+    src/text/layout.h
+    src/text/layout.cpp
     src/text/pdf_object.h
     src/text/pdf_object.cpp
 )

@@ -1,0 +1,179 @@
+#include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include "text/layout.h"
+
+using namespace vanillapdf::cli;
+
+namespace {
+
+const double SIZE = 10;
+const double ADVANCE = 5;
+
+// Glyphs of a monospaced 10 point font, half an em wide
+std::vector<TextGlyph> write(std::u32string_view text, double x, double y) {
+    static const auto font_name = std::make_shared<const std::string>("Test");
+    std::vector<TextGlyph> result;
+
+    for (auto character : text) {
+        TextGlyph glyph;
+        glyph.text = std::u32string(1, character);
+        glyph.x = x;
+        glyph.y = y;
+        glyph.advance_x = ADVANCE;
+        glyph.font_size = SIZE;
+        glyph.font_name = font_name;
+        result.push_back(glyph);
+        x += ADVANCE;
+    }
+
+    return result;
+}
+
+std::vector<TextGlyph> join(const std::vector<std::vector<TextGlyph>>& parts) {
+    std::vector<TextGlyph> result;
+    for (const auto& part : parts) {
+        result.insert(result.end(), part.begin(), part.end());
+    }
+
+    return result;
+}
+
+} // namespace
+
+TEST(ReadingOrder, InsertsSpacesForGaps) {
+    auto glyphs = join({write(U"Hello", 0, 20), write(U"world", 27.5, 20)});
+    EXPECT_EQ(format_reading_order(glyphs), "Hello world\n");
+}
+
+TEST(ReadingOrder, IgnoresKerning) {
+    auto glyphs = join({write(U"A", 0, 20), write(U"V", 4, 20), write(U"A", 10, 20)});
+    EXPECT_EQ(format_reading_order(glyphs), "AVA\n");
+}
+
+TEST(ReadingOrder, DoesNotDoubleSpaces) {
+    auto glyphs = join({write(U"a  ", 0, 20), write(U" b ", 30, 20)});
+    EXPECT_EQ(format_reading_order(glyphs), "a b\n");
+}
+
+TEST(ReadingOrder, BreaksLines) {
+    auto glyphs = join({write(U"one", 0, 20), write(U"two", 0, 32), write(U"three", 100, 32), write(U"four", 0, 32)});
+    EXPECT_EQ(format_reading_order(glyphs), "one\ntwo three\nfour\n");
+}
+
+TEST(ReadingOrder, KeepsSuperscriptsOnTheLine) {
+    auto superscript = write(U"2", 5, 16);
+    superscript[0].font_size = 6;
+    superscript[0].advance_x = 3;
+
+    auto glyphs = join({write(U"x", 0, 20), superscript, write(U"y", 8, 20)});
+    EXPECT_EQ(format_reading_order(glyphs), "x2y\n");
+}
+
+TEST(ReadingOrder, ExpandsLigatures) {
+    EXPECT_EQ(format_reading_order(write(U"o\uFB03ce", 0, 20)), "office\n");
+}
+
+TEST(ReadingOrder, FollowsVerticalText) {
+    std::vector<TextGlyph> glyphs = write(U"\u7E26\u66F8", 50, 20);
+    for (auto& glyph : glyphs) {
+        glyph.x = 50;
+        glyph.advance_x = 0;
+        glyph.advance_y = 10;
+        glyph.direction_x = 0;
+        glyph.direction_y = 1;
+    }
+
+    glyphs[1].y = 30;
+    EXPECT_EQ(format_reading_order(glyphs), "\xE7\xB8\xA6\xE6\x9B\xB8\n");
+}
+
+TEST(ReadingOrder, AcceptsNoText) {
+    EXPECT_EQ(format_reading_order({}), "");
+    EXPECT_EQ(format_physical_layout({}), "");
+    EXPECT_TRUE(build_spans({}).empty());
+}
+
+TEST(DuplicateGlyphs, RemovesFakeBold) {
+    auto glyphs = join({write(U"Bold", 0, 20), write(U"Bold", 0.3, 20)});
+    auto result = remove_duplicate_glyphs(glyphs);
+    EXPECT_EQ(format_reading_order(result), "Bold\n");
+}
+
+TEST(DuplicateGlyphs, KeepsDoubleLetters) {
+    auto result = remove_duplicate_glyphs(write(U"balloon", 0, 20));
+    EXPECT_EQ(format_reading_order(result), "balloon\n");
+}
+
+// Without widths every glyph of a string is at the same place
+TEST(DuplicateGlyphs, KeepsGlyphsWithoutWidth) {
+    auto glyphs = write(U"ll", 0, 20);
+    for (auto& glyph : glyphs) {
+        glyph.x = 0;
+        glyph.advance_x = 0;
+    }
+
+    EXPECT_EQ(remove_duplicate_glyphs(glyphs).size(), 2u);
+}
+
+TEST(PhysicalLayout, AlignsColumns) {
+    // Drawn column by column, which is what makes reading order unsuitable
+    auto glyphs = join({
+        write(U"Item", 0, 20), write(U"Tea", 0, 32),
+        write(U"Price", 60, 20), write(U"3.50", 60, 32),
+    });
+
+    EXPECT_EQ(format_physical_layout(glyphs),
+        "Item        Price\n"
+        "Tea         3.50\n");
+}
+
+TEST(PhysicalLayout, SortsLinesAndKeepsGaps) {
+    auto glyphs = join({write(U"footer", 0, 100), write(U"title", 10, 20)});
+    EXPECT_EQ(format_physical_layout(glyphs), "  title\n\n\nfooter\n");
+}
+
+TEST(PhysicalLayout, WritesRotatedTextSeparately) {
+    auto rotated = write(U"up", 300, 200);
+    for (auto& glyph : rotated) {
+        glyph.x = 300;
+        glyph.advance_x = 0;
+        glyph.advance_y = -ADVANCE;
+        glyph.direction_x = 0;
+        glyph.direction_y = -1;
+    }
+
+    rotated[1].y = 195;
+    auto glyphs = join({rotated, write(U"main text", 0, 20)});
+    EXPECT_EQ(format_physical_layout(glyphs), "main text\n\nup\n");
+}
+
+TEST(PhysicalLayout, LimitsLineLength) {
+    auto glyphs = join({write(U"near", 0, 20), write(U"far", 1e12, 20)});
+    EXPECT_LT(format_physical_layout(glyphs).size(), 1100u);
+}
+
+TEST(Spans, SplitsAtColumnsAndFonts) {
+    auto bold = write(U"bold", 25, 20);
+    auto bold_name = std::make_shared<const std::string>("Bold");
+    for (auto& glyph : bold) {
+        glyph.font_name = bold_name;
+    }
+
+    auto spans = build_spans(join({write(U"some ", 0, 20), bold, write(U"next", 100, 20)}));
+    ASSERT_EQ(spans.size(), 3u);
+
+    EXPECT_EQ(spans[0].text, "some");
+    EXPECT_DOUBLE_EQ(spans[0].x, 0);
+    EXPECT_DOUBLE_EQ(spans[0].y, 12);
+    EXPECT_DOUBLE_EQ(spans[0].width, 20);
+    EXPECT_DOUBLE_EQ(spans[0].height, 10);
+    EXPECT_EQ(spans[1].text, "bold");
+    EXPECT_EQ(*spans[1].font_name, "Bold");
+    EXPECT_EQ(spans[2].text, "next");
+    EXPECT_DOUBLE_EQ(spans[2].x, 100);
+}
