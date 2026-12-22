@@ -21,17 +21,37 @@ If something is hard to unit test, the class probably does too much.
 
 ## Command Tests
 
-- One `add_test` per check, named `cli_<command>_<what>`. Outputs go to `${CMAKE_BINARY_DIR}`.
+The model is one plain `add_test` line with the command as a user would type it, and what is expected of it:
+
+```cmake
+# Has to succeed
+add_test(NAME cli_split COMMAND vanillapdf-cli split "${INPUT}" -o "${CMAKE_BINARY_DIR}/test_split.pdf")
+
+# Has to print something
+add_test(NAME cli_split_onto_input COMMAND vanillapdf-cli split "${INPUT}" -o "${INPUT}")
+set_tests_properties(cli_split_onto_input PROPERTIES
+    PASS_REGULAR_EXPRESSION "The output file is the input file")
+
+# Has to fail
+add_test(NAME cli_split_no_args COMMAND vanillapdf-cli split)
+set_tests_properties(cli_split_no_args PROPERTIES WILL_FAIL TRUE)
+```
+
+- Name tests `cli_<command>_<what>`. Outputs go to `${CMAKE_BINARY_DIR}`.
+- CTest ignores the exit code when a test has a `PASS_REGULAR_EXPRESSION`, and the test fails when it is combined
+  with `WILL_FAIL`. Check the message and the exit code in separate tests.
+- `WILL_FAIL` also passes when the command fails for another reason, so there should be a test for the message
+  as well.
 - Tests that need the output of another one use `FIXTURES_SETUP` and `FIXTURES_REQUIRED`, not the order.
-- CTest ignores the exit code when a test has a `PASS_REGULAR_EXPRESSION`. Check the two in separate tests.
-- `WILL_FAIL` also passes when the command fails for another reason. Check the message as well.
-- Keep logic out of CMake scripts. Copying, running and comparing is fine there; editing a PDF is not.
+- No logic in CMake: no functions with placeholders and no scripts that run several steps. A test that needs
+  logic is a Python script in `scripts/`, found with `find_package(Python3 COMPONENTS Interpreter REQUIRED)` as in
+  the vanillapdf library. `run_extract_text.cmake` is older than this rule.
 
 ## Fixtures
 
 - Small files made for one test are in `tests/fixtures/` and committed. A Python script in `scripts/` writes
-  them (`make_text_fixtures.py`), so that it is clear what is in them and they can be changed. The tests do not
-  run Python, as CI has no guarantee for it.
+  them (`make_text_fixtures.py`), so that it is clear what is in them and they can be changed. It is only run to
+  change a file, not by the tests.
 - Running a script again must not change the other files, unless they contain something like a time.
 - Real documents belong in [vanillapdf-testdata](https://github.com/vanillapdf/vanillapdf-testdata), which
   records their source and license. So do files that the library and its bindings should test too.
