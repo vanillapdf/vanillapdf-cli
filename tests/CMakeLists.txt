@@ -5,6 +5,7 @@ include(GoogleTest)
 
 add_executable(unit_tests
     unit/cmap_test.cpp
+    unit/font_program_test.cpp
     unit/json_test.cpp
     unit/page_range_test.cpp
     unit/text_tables_test.cpp
@@ -12,11 +13,13 @@ add_executable(unit_tests
     ${CMAKE_SOURCE_DIR}/src/utils/json.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/page_range.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/unicode.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/cff_strings_data.cpp
     ${CMAKE_SOURCE_DIR}/src/text/cmap.cpp
     ${CMAKE_SOURCE_DIR}/src/text/encoding_tables.cpp
     ${CMAKE_SOURCE_DIR}/src/text/encoding_tables_data.cpp
     ${CMAKE_SOURCE_DIR}/src/text/font_metrics.cpp
     ${CMAKE_SOURCE_DIR}/src/text/font_metrics_data.cpp
+    ${CMAKE_SOURCE_DIR}/src/text/font_program.cpp
     ${CMAKE_SOURCE_DIR}/src/text/glyph_list.cpp
     ${CMAKE_SOURCE_DIR}/src/text/glyph_list_data.cpp
 )

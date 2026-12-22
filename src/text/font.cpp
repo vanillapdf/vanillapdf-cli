@@ -1,6 +1,7 @@
 #include "text/font.h"
 #include "text/encoding_tables.h"
 #include "text/font_metrics.h"
+#include "text/font_program.h"
 #include "text/glyph_list.h"
 #include "text/pdf_object.h"
 #include "utils/unicode.h"
@@ -57,8 +58,26 @@ BaseEncoding built_in_encoding(std::string_view font_name, const std::string& su
     return BaseEncoding::Standard;
 }
 
-std::array<std::string, 256> load_glyph_names(DictionaryObjectHandle* dictionary, BaseEncoding built_in) {
-    std::array<std::string, 256> result;
+// The encoding in the embedded font program. TrueType programs have no glyph
+// names, and are not read.
+std::optional<GlyphNames> read_embedded_encoding(DictionaryObjectHandle* descriptor) {
+    auto type1_program = find_object(descriptor, "FontFile");
+    auto type1_data = to_stream_data(type1_program);
+    if (type1_data.has_value()) {
+        return read_type1_encoding(type1_data.value());
+    }
+
+    auto cff_program = find_object(descriptor, "FontFile3");
+    auto cff_data = to_stream_data(cff_program);
+    if (cff_data.has_value()) {
+        return read_cff_encoding(cff_data.value());
+    }
+
+    return std::nullopt;
+}
+
+GlyphNames load_glyph_names(DictionaryObjectHandle* dictionary, DictionaryObjectHandle* descriptor,
+    BaseEncoding built_in) {
     auto encoding = find_object(dictionary, "Encoding");
     auto encoding_name = to_name(encoding);
     auto encoding_dictionary = to_dictionary(encoding);
@@ -66,16 +85,23 @@ std::array<std::string, 256> load_glyph_names(DictionaryObjectHandle* dictionary
         encoding_name = find_name(encoding_dictionary, "BaseEncoding");
     }
 
-    auto base = built_in;
+    // The names in Symbol and ZapfDingbats never follow a Latin encoding
     bool is_dingbats = built_in == BaseEncoding::Symbol || built_in == BaseEncoding::ZapfDingbats;
+    std::optional<BaseEncoding> named;
     if (encoding_name.has_value() && !is_dingbats) {
-        auto named = find_base_encoding(encoding_name.value());
-        base = named.value_or(built_in);
+        named = find_base_encoding(encoding_name.value());
     }
 
+    GlyphNames result;
+    auto base = named.value_or(built_in);
     for (std::size_t i = 0; i < result.size(); i++) {
         auto code = static_cast<std::uint8_t>(i);
         result[i] = encoding_glyph_name(base, code);
+    }
+
+    if (!named.has_value()) {
+        auto embedded = read_embedded_encoding(descriptor);
+        result = embedded.value_or(result);
     }
 
     // A code followed by the names for it and the codes after it
@@ -138,7 +164,7 @@ void TextFont::load_simple(DictionaryObjectHandle* dictionary, const std::string
     bool is_symbolic = (static_cast<int>(flags) & SYMBOLIC_FLAG) != 0;
 
     auto built_in = built_in_encoding(*m_name, subtype, is_symbolic);
-    auto glyph_names = load_glyph_names(dictionary, built_in);
+    auto glyph_names = load_glyph_names(dictionary, descriptor, built_in);
 
     auto name_set = GlyphNameSet::Standard;
     if (built_in == BaseEncoding::ZapfDingbats) {
@@ -156,7 +182,7 @@ void TextFont::load_simple(DictionaryObjectHandle* dictionary, const std::string
 }
 
 void TextFont::load_simple_widths(DictionaryObjectHandle* dictionary, DictionaryObjectHandle* descriptor,
-    const std::array<std::string, 256>& glyph_names) {
+    const GlyphNames& glyph_names) {
     auto standard_font = find_standard_font(*m_name);
     auto missing_width = find_number(descriptor, "MissingWidth");
 

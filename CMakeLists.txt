@@ -81,6 +81,8 @@ add_executable(vanillapdf-cli
     src/utils/page_range.cpp
     src/utils/unicode.h
     src/utils/unicode.cpp
+    src/text/cff_strings_data.h
+    src/text/cff_strings_data.cpp
     src/text/cmap.h
     src/text/cmap.cpp
     src/text/encoding_tables.h
@@ -93,6 +95,8 @@ add_executable(vanillapdf-cli
     src/text/font_metrics.cpp
     src/text/font_metrics_data.h
     src/text/font_metrics_data.cpp
+    src/text/font_program.h
+    src/text/font_program.cpp
     src/text/glyph_list.h
     src/text/glyph_list.cpp
     src/text/glyph_list_data.h

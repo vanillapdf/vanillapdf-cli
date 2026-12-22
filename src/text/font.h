@@ -2,6 +2,7 @@
 #define _VANILLAPDF_CLI_FONT_H
 
 #include "text/cmap.h"
+#include "text/font_program.h"
 
 #include <vanillapdf/c_vanillapdf_api.h>
 
@@ -55,7 +56,7 @@ public:
 private:
     void load_simple(DictionaryObjectHandle* dictionary, const std::string& subtype);
     void load_simple_widths(DictionaryObjectHandle* dictionary, DictionaryObjectHandle* descriptor,
-        const std::array<std::string, 256>& glyph_names);
+        const GlyphNames& glyph_names);
     void load_type3_metrics(DictionaryObjectHandle* dictionary);
     void load_composite(DictionaryObjectHandle* dictionary);
     void load_composite_widths(DictionaryObjectHandle* descendant);
