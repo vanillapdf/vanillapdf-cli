@@ -74,6 +74,18 @@ add_executable(vanillapdf-cli
     src/commands/extract_text.cpp
     src/commands/sign.cpp
     src/commands/validate.cpp
+    src/signature/byte_range_utils.h
+    src/signature/byte_range_utils.cpp
+    src/signature/signature_coverage.h
+    src/signature/signature_coverage_utils.h
+    src/signature/signature_coverage_utils.cpp
+    src/signature/signature_verifier.h
+    src/signature/signature_verifier.cpp
+    src/signature/signed_range.h
+    src/signature/verification_report.h
+    src/signature/verification_report.cpp
+    src/signature/verification_status.h
+    src/signature/verified_signature.h
     src/utils/encoding.h
     src/utils/encoding.cpp
     src/utils/error.h
@@ -88,8 +100,6 @@ add_executable(vanillapdf-cli
     src/utils/object_utils.cpp
     src/utils/page_range.h
     src/utils/page_range.cpp
-    src/utils/signed_range.h
-    src/utils/signed_range.cpp
     src/utils/unicode_utils.h
     src/utils/unicode_utils.cpp
     src/text/content/content_interpreter.h
