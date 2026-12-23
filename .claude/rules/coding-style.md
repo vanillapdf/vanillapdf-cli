@@ -85,8 +85,8 @@ change: that is a pull request of its own, without changes in behaviour.
 - Return an empty value explicitly: `return std::string();`, not `return {};`. Use `std::nullopt` for no value.
 - `std::move` only where it is needed, such as for a `HandleGuard` or a `std::unique_ptr`.
 - Constants of a class are `static constexpr` members. Large tables go to a `*_data.cpp` file.
-- Enums are `enum class`. If a variable can be used before it has a value, the first entry is `Undefined = 0`.
-  Every `switch` over an enum has a `default:` case.
+- Enums are `enum class`, and the first entry is always `Undefined = 0`. Every `switch` over an enum has a
+  `default:` case.
 
 ## Control Flow
 

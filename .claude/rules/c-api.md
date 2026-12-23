@@ -13,6 +13,11 @@ one here `needs-native-api`, rather than working around it at length.
 - Always use a guard from `handle_guard.h`. Pass `guard.out()` to receive a handle and the guard itself to use it.
   Add a missing alias there instead of calling `Release`.
 - `out()` releases what the guard already has, so it can be used again in a loop.
+- A class that keeps a handle owns it: it takes the guard by value and stores it with `std::move`. A raw pointer as
+  a member can outlive its handle.
+- A function that only uses a handle during the call takes a pointer. It does not need a null check, as the library
+  reports null as an error.
+- Null is allowed for some optional parameters and means the defaults, so check there if a value is required.
 
 ## Text
 
