@@ -98,6 +98,8 @@ add_executable(vanillapdf-cli
     src/utils/number_utils.cpp
     src/utils/object_utils.h
     src/utils/object_utils.cpp
+    src/utils/output_path.h
+    src/utils/output_path.cpp
     src/utils/page_range.h
     src/utils/page_range.cpp
     src/utils/unicode_utils.h

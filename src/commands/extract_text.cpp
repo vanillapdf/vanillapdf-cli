@@ -6,11 +6,12 @@
 #include "text/output/plain_text_writer.h"
 #include "utils/error.h"
 #include "utils/handle_guard.h"
+#include "utils/output_path.h"
 #include "utils/page_range.h"
+#include "utils/unicode_utils.h"
 
 #include <CLI/CLI.hpp>
 
-#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -18,7 +19,6 @@
 #include <new>
 #include <optional>
 #include <string>
-#include <system_error>
 #include <utility>
 
 namespace vanillapdf {
@@ -131,10 +131,7 @@ void ExtractTextCommand::OpenDocument() {
 }
 
 void ExtractTextCommand::OpenOutput() {
-    std::error_code error;
-    if (std::filesystem::equivalent(m_options.input, m_options.output, error)) {
-        throw PdfException(VANILLAPDF_ERROR_GENERAL, "The output file is the input file");
-    }
+    check_output_path(m_options.output, {m_options.input});
 
     m_output_file.open(m_options.output, std::ios::binary);
     if (!m_output_file) {
@@ -204,13 +201,16 @@ std::optional<text::PageText> ExtractTextCommand::ExtractPage(text::PageTextExtr
 }
 
 void ExtractTextCommand::ReportProblem(size_type page_number, const std::string& problem) {
-    std::cerr << "Warning: page " << page_number << ": " << problem << "\n";
+    // Problems contain names from the document
+    auto escaped_problem = UnicodeUtils::EscapeControlCharacters(problem);
+    std::cerr << "Warning: page " << page_number << ": " << escaped_problem << "\n";
     m_exit_code = VANILLAPDF_CLI_ERROR_FAILURE;
 }
 
 void ExtractTextCommand::PrintFontSummary() const {
     for (const auto& [name, statistics] : m_fonts) {
-        std::cerr << "Font " << (name.empty() ? "<unnamed>" : name) << ": " << statistics.total
+        auto escaped_name = UnicodeUtils::EscapeControlCharacters(name);
+        std::cerr << "Font " << (name.empty() ? "<unnamed>" : escaped_name) << ": " << statistics.total
             << " characters, " << statistics.unmapped << " without a Unicode value\n";
     }
 }

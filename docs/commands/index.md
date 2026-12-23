@@ -21,7 +21,8 @@
 
 - **Input files** are positional arguments and must exist on disk.
 - **Output files** use `-o` / `--output` and are always required for write operations.
-  `extract-text` writes to standard output without it.
+  `extract-text` writes to standard output without it. The output file cannot be one of
+  the input files.
 - **Pages** are selected with a [page range](#page-ranges), numbered from 1.
 - Non-zero exit code on error; messages go to `stderr`.
 

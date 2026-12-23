@@ -1,6 +1,7 @@
 #include "commands/commands.h"
 #include "utils/error.h"
 #include "utils/handle_guard.h"
+#include "utils/output_path.h"
 
 #include <CLI/CLI.hpp>
 
@@ -19,6 +20,8 @@ struct CompressOptions {
 };
 
 int process_compress(const CompressOptions& options) {
+    check_output_path(options.output, {options.input});
+
     DocumentGuard document;
     THROW_IF_NOT_SUCCESS(Document_Open(options.input.c_str(), document.out()), "Failed to open document");
 

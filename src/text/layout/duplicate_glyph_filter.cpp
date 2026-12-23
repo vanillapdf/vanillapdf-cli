@@ -28,9 +28,11 @@ void DuplicateGlyphFilter::Add(const TextGlyph& glyph) {
         return;
     }
 
-    auto column = ToCell(glyph.x);
-    auto row = ToCell(glyph.y);
-    auto key = GetCellKey(glyph.text[0], column, row);
+    auto level = GetLevel(glyph);
+    auto column = ToCell(glyph.x, level);
+    auto row = ToCell(glyph.y, level);
+    auto key = GetCellKey(glyph.text[0], level, column, row);
+    m_highest_level = std::max(m_highest_level, level);
     m_cells[key].push_back(m_glyphs.size());
     m_glyphs.push_back(glyph);
 }
@@ -41,14 +43,25 @@ bool DuplicateGlyphFilter::CanBeDuplicate(const TextGlyph& glyph) {
     return !glyph.IsBlank() && !(advance < GlyphTransition::WORD_GAP * glyph.font_size);
 }
 
-// A duplicate can be on the other side of a cell border
+// The original can have another size, and so be in another level
 bool DuplicateGlyphFilter::HasDuplicate(const TextGlyph& glyph) const {
-    auto column = ToCell(glyph.x);
-    auto row = ToCell(glyph.y);
+    for (int level = 0; level <= m_highest_level; level++) {
+        if (HasDuplicateInLevel(glyph, level)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// A duplicate can be on the other side of a cell border
+bool DuplicateGlyphFilter::HasDuplicateInLevel(const TextGlyph& glyph, int level) const {
+    auto column = ToCell(glyph.x, level);
+    auto row = ToCell(glyph.y, level);
 
     for (auto i = column - 1; i <= column + 1; i++) {
         for (auto j = row - 1; j <= row + 1; j++) {
-            auto key = GetCellKey(glyph.text[0], i, j);
+            auto key = GetCellKey(glyph.text[0], level, i, j);
             if (HasDuplicateInCell(glyph, key)) {
                 return true;
             }
@@ -78,16 +91,35 @@ bool DuplicateGlyphFilter::IsDuplicate(const TextGlyph& first, const TextGlyph& 
         && first.HasSameDirection(second);
 }
 
-std::int64_t DuplicateGlyphFilter::ToCell(double coordinate) {
+int DuplicateGlyphFilter::GetLevel(const TextGlyph& glyph) {
+    auto distance = DUPLICATE_DISTANCE * glyph.font_size;
+    int level = 0;
+    while (level < MAXIMUM_LEVEL && GetCellSize(level) < distance) {
+        level += 1;
+    }
+
+    return level;
+}
+
+double DuplicateGlyphFilter::GetCellSize(int level) {
+    return std::ldexp(CELL_SIZE, level);
+}
+
+std::int64_t DuplicateGlyphFilter::ToCell(double coordinate, int level) {
     // Limited so that the conversion is defined for any coordinate
-    auto cell = std::clamp(coordinate / CELL_SIZE, -MAXIMUM_CELL, MAXIMUM_CELL);
+    auto cell = std::clamp(coordinate / GetCellSize(level), -MAXIMUM_CELL, MAXIMUM_CELL);
     return static_cast<std::int64_t>(std::floor(cell));
 }
 
-std::uint64_t DuplicateGlyphFilter::GetCellKey(char32_t character, std::int64_t column, std::int64_t row) {
-    auto column_bits = static_cast<std::uint64_t>(column) & 0xFFFFF;
-    auto row_bits = static_cast<std::uint64_t>(row) & 0xFFFFF;
-    return (static_cast<std::uint64_t>(character) << 40) | (column_bits << 20) | row_bits;
+// 4 bits for the level, 21 for the character and 18 each for the column and row, which is
+// enough for MAXIMUM_CELL in both directions
+std::uint64_t DuplicateGlyphFilter::GetCellKey(char32_t character, int level, std::int64_t column,
+    std::int64_t row) {
+    auto level_bits = static_cast<std::uint64_t>(level);
+    auto character_bits = static_cast<std::uint64_t>(character);
+    auto column_bits = static_cast<std::uint64_t>(column) & 0x3FFFF;
+    auto row_bits = static_cast<std::uint64_t>(row) & 0x3FFFF;
+    return (level_bits << 57) | (character_bits << 36) | (column_bits << 18) | row_bits;
 }
 
 } // text

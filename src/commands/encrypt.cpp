@@ -1,6 +1,7 @@
 #include "commands/commands.h"
 #include "utils/error.h"
 #include "utils/handle_guard.h"
+#include "utils/output_path.h"
 
 #include <CLI/CLI.hpp>
 
@@ -96,6 +97,8 @@ UserAccessPermissionFlags parse_permissions(const std::vector<std::string>& toke
 }
 
 int process_encrypt_add(const EncryptAddOptions& options) {
+    check_output_path(options.output, {options.input});
+
     // Resolve algorithm and validate the key length against it.
     // AES supports 128/256; RC4 supports 40/128. Default: AES-256, RC4-128.
     bool is_aes = (options.algorithm == "aes");
@@ -161,6 +164,8 @@ int process_encrypt_add(const EncryptAddOptions& options) {
 }
 
 int process_encrypt_remove(const EncryptRemoveOptions& options) {
+    check_output_path(options.output, {options.input});
+
     FileGuard file;
     THROW_IF_NOT_SUCCESS(File_Open(options.input.c_str(), file.out()), "Failed to open file");
 

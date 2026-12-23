@@ -191,6 +191,26 @@ def main():
          ["<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Custom /W [" + "0 6 0 R " * 1100 + "] >>",
           "[" + "500 " * 1000 + "]"])
 
+    # A title with a shadow, which is only printed once
+    page(output / "shadow.pdf",
+         "BT /F1 36 Tf 54.5 97 Td (Title) Tj -3 3 Td (Title) Tj ET", f"/F1 {HELVETICA}")
+
+    # A page too large to round its size
+    write_pdf(output / "huge_page.pdf", [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1{'0' * 307}.0 200] /Contents 4 0 R\n"
+        f"/Resources << /Font << /F1 {HELVETICA} >> >> >>",
+        stream("BT /F1 12 Tf 20 150 Td (text) Tj ET"),
+    ])
+
+    # Names that would clear the screen if they were printed as they are
+    page(output / "control_characters.pdf",
+         "BT /F1 12 Tf 20 150 Td (text) Tj ET /Form#1B#5B2J Do",
+         "/F1 << /Type /Font /Subtype /TrueType /BaseFont /Font#1B#5B2J /FirstChar 97 /LastChar 98\n"
+         "/Widths [500 500] >>",
+         [unreadable], resources="/XObject << /Form#1B#5B2J 5 0 R >>")
+
     # Far fewer pages than the page tree claims
     write_pdf(output / "missing_pages.pdf", [
         "<< /Type /Catalog /Pages 2 0 R >>",
