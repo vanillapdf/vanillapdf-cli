@@ -50,8 +50,9 @@ Read the one that applies before changing something:
   maintainers: do not create or push to it.
 - Commits are signed off (`git commit -s`), as `CONTRIBUTING.md` asks for.
 - Push as a separate step, never chained to the commit. It starts CI.
-- User-visible changes get an entry under "Unreleased" in `CHANGELOG.md`, and the pages in `docs/commands/`
-  are updated in the same pull request.
+- User-visible changes update the pages in `docs/commands/` in the same pull request.
+- The release notes are generated from the titles of the pull requests, so write titles that users understand.
+  `CHANGELOG.md` only points to them.
 - Give new issues a label (`bug`, `enhancement`, `documentation`, ...). Use `needs-native-api` for what has
   to change in the library first.
 - Pull requests follow `.github/pull_request_template.md`. Leave out the parts that do not apply.

@@ -10,14 +10,14 @@
    it in `tests/CMakeLists.txt`.
 5. Write `docs/commands/<name>.md`. Add it to the table in `docs/commands/index.md`, to `docs/index.md` and to
    `README.md`.
-6. Add it to `CHANGELOG.md`.
 
 ## Adding an Option
 
 - Use the same name as in other commands: `-o,--output`, `-p,--pages`, `--password`, `--json`.
 - `--json` output has the same keys every time. A missing value is `null`, and the output is valid JSON for any
   document.
-- Do not change the meaning of an existing option, exit code or JSON key without saying so in `CHANGELOG.md`.
+- Do not change the meaning of an existing option, exit code or JSON key without saying so in the pull
+  request, as the release notes are written from it.
 - Add it to the table in `docs/commands/<name>.md`.
 
 ## Updating vanillapdf
