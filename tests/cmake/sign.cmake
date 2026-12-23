@@ -78,3 +78,40 @@ add_test(NAME cli_sign_add_metadata_roundtrip
 set_tests_properties(cli_sign_add_metadata_roundtrip PROPERTIES
     FIXTURES_REQUIRED SIGNED_META
     PASS_REGULAR_EXPRESSION "Name: Jane Smith")
+
+# A document without a form has no signatures, which is not an error
+add_test(NAME cli_sign_verify_unsigned COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/minimal.pdf")
+add_test(NAME cli_sign_list_unsigned COMMAND vanillapdf-cli sign list "${CLI_FIXTURES}/minimal.pdf")
+
+# The certificate of the test key is not trusted
+add_test(NAME cli_sign_verify_untrusted
+    COMMAND vanillapdf-cli sign verify "${CMAKE_BINARY_DIR}/test_sign_list.pdf" --no-system-certs)
+set_tests_properties(cli_sign_verify_untrusted PROPERTIES
+    FIXTURES_REQUIRED SIGNED_FOR_LIST WILL_FAIL TRUE)
+
+# A file that was just signed
+add_test(NAME cli_sign_verify_new_signature
+    COMMAND vanillapdf-cli sign verify "${CMAKE_BINARY_DIR}/test_sign_list.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_new_signature PROPERTIES FIXTURES_REQUIRED SIGNED_FOR_LIST)
+
+# Verify a file written by scripts/make_sign_fixtures.py. CTest does not check the exit
+# code when it matches the output, so there is a test for each.
+#
+#   add_sign_verify_test(<file> <VALID|INVALID> <expected output>)
+function(add_sign_verify_test file validity expected)
+    set(arguments sign verify "${CLI_FIXTURES}/sign/${file}.pdf" --no-system-certs --skip-cert-validation)
+
+    add_test(NAME cli_sign_verify_${file}_output COMMAND vanillapdf-cli ${arguments})
+    set_tests_properties(cli_sign_verify_${file}_output PROPERTIES PASS_REGULAR_EXPRESSION "${expected}")
+
+    add_test(NAME cli_sign_verify_${file}_exit_code COMMAND vanillapdf-cli ${arguments})
+    if(validity STREQUAL "INVALID")
+        set_tests_properties(cli_sign_verify_${file}_exit_code PROPERTIES WILL_FAIL TRUE)
+    endif()
+endfunction()
+
+add_sign_verify_test(signed VALID "Covers whole document: yes")
+add_sign_verify_test(added_later VALID "the document was changed after the last signature")
+add_sign_verify_test(changed_content INVALID "Document intact: no")
+add_sign_verify_test(invalid_range INVALID "The signature has an invalid byte range")

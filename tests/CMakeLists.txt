@@ -65,10 +65,15 @@ add_executable(unit_tests
     unit/number_utils_test.cpp
     unit/page_range_test.cpp
     unit/predefined_cmaps_test.cpp
+    unit/signature_coverage_test.cpp
     unit/text_renderer_test.cpp
     unit/text_tables_test.cpp
     unit/text_writer_test.cpp
     unit/unicode_utils_test.cpp
+    unit/verification_report_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/signature/byte_range_utils.cpp
+    ${CMAKE_SOURCE_DIR}/src/signature/signature_coverage_utils.cpp
+    ${CMAKE_SOURCE_DIR}/src/signature/verification_report.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/page_range.cpp
     ${TEXT_PARSER_SOURCES}
 )
