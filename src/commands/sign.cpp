@@ -3,6 +3,7 @@
 #include "utils/error.h"
 #include "utils/handle_guard.h"
 #include "utils/json.h"
+#include "utils/output_path.h"
 
 #include <CLI/CLI.hpp>
 #include <fmt/format.h>
@@ -158,6 +159,8 @@ std::string buffer_to_string(BufferHandle* buffer) {
 }
 
 int process_sign_add(const SignAddOptions& options) {
+    check_output_path(options.output, {options.input, options.key_file});
+
     DocumentGuard document;
     THROW_IF_NOT_SUCCESS(Document_Open(options.input.c_str(), document.out()), "Failed to open document");
 

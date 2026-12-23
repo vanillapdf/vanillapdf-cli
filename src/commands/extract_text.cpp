@@ -6,12 +6,12 @@
 #include "text/output/plain_text_writer.h"
 #include "utils/error.h"
 #include "utils/handle_guard.h"
+#include "utils/output_path.h"
 #include "utils/page_range.h"
 #include "utils/unicode_utils.h"
 
 #include <CLI/CLI.hpp>
 
-#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -19,7 +19,6 @@
 #include <new>
 #include <optional>
 #include <string>
-#include <system_error>
 #include <utility>
 
 namespace vanillapdf {
@@ -132,10 +131,7 @@ void ExtractTextCommand::OpenDocument() {
 }
 
 void ExtractTextCommand::OpenOutput() {
-    std::error_code error;
-    if (std::filesystem::equivalent(m_options.input, m_options.output, error)) {
-        throw PdfException(VANILLAPDF_ERROR_GENERAL, "The output file is the input file");
-    }
+    check_output_path(m_options.output, {m_options.input});
 
     m_output_file.open(m_options.output, std::ios::binary);
     if (!m_output_file) {
