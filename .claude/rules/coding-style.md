@@ -1,142 +1,183 @@
 # Coding Style
 
-vanillapdf-cli follows the coding style of the [vanillapdf](https://github.com/vanillapdf/vanillapdf)
-library (`.claude/rules/coding-style.md` there). The CLI is a C API consumer, so its closest
-model is `src/vanillapdf.tools` in the library repository: when in doubt, do what the tools do.
+The model is the C++ code of the [vanillapdf](https://github.com/vanillapdf/vanillapdf) library
+(`src/vanillapdf`, and its own `.claude/rules/coding-style.md`), not its tools. In this repository, `src/text` and
+the classes in `src/utils` show it best.
 
-## Files and Layout
+**Older code differs.** Most commands and some helpers use `snake_case` functions in anonymous namespaces. New
+code follows this document, also in those files. Do not convert the code around it as a side effect of another
+change: that is a pull request of its own, without changes in behaviour.
 
-- `.h` / `.cpp` files. The header declares, the source file defines; only templates and
-  trivial inline members live in headers.
-- Include guards, not `#pragma once`, named after the file:
+## Structure
+
+- Small classes with one responsibility, each in its own `.h` and `.cpp` file, named after the class in
+  `snake_case` (`DuplicateGlyphFilter` in `duplicate_glyph_filter.h`).
+- Declarations in the header, definitions in the source file. Exceptions are templates, `constexpr` and
+  trivial getters of plain structs.
+- **No anonymous namespaces**, and no `static` functions outside of a class. A helper is a private method, or a
+  class of its own when it can be tested or used separately. Unit tests may have small `static` helpers.
+- Helpers without state are static methods of a class named `<Topic>Utils` (`MathUtils::SafeAdd`), not free
+  functions. The `register_<name>` functions of the commands are the exception.
+- Separate reading, deciding and printing. Logic that does not need the C API goes into a class that does not
+  include it, so that it can be unit tested.
+- Take dependencies through an interface (`TextFormatterBase`) where a test needs to replace them.
+
+## Functions
+
+- One thing per function, short enough to read without scrolling. Split a loop with a long body into methods.
+- Dense code is hard to review. Prefer a few named steps over one clever expression.
+- Return early instead of nesting.
+- Do not pass the result of a call directly into another call. Store it in a named variable first.
+  `THROW_IF_NOT_SUCCESS(call, ...)` around one library call is fine.
+  - Good:
+    ```cpp
+    auto escaped_name = json_escape(name);
+    output.append(escaped_name);
+    ```
+  - Avoid: `output.append(json_escape(name));`
+
+## Naming
+
+| What | Style | Example |
+|---|---|---|
+| Classes, structs, enums | `PascalCase` | `TextRenderer` |
+| Methods | `PascalCase` | `ReadCIDCharacters` |
+| Parameters, locals, struct fields | `snake_case` | `page_count` |
+| Class data members | `m_` prefix | `m_page_tree` |
+| Constants | `UPPER_CASE` | `MAXIMUM_FORM_DEPTH` |
+| Template parameters | `PascalCase` | `ReleaseFn` |
+
+- Full words, not abbreviations: `options`, `dictionary`, `signature`, `iterator`. Only loop indexes (`i`) and
+  caught exceptions (`ex`) are short.
+- Accessors start with `Get`, questions with `Is`, `Has` or `Can`. Lookups that may find nothing start with
+  `Find` and return `std::optional` or an empty guard.
+- Base classes end in `Base` (`FontBase`), exceptions in `Exception`.
+- Acronyms keep their case: `CMapParser`, `JSONTextWriter`, `ReadUTF16CodePoint`.
+- The converted form of a variable ends in `_converted` (`page_number_converted`).
+
+## Files
+
+- Include guards named after the file, not `#pragma once`:
   ```cpp
   #ifndef _VANILLAPDF_CLI_PAGE_RANGE_H
   #define _VANILLAPDF_CLI_PAGE_RANGE_H
   ...
   #endif /* _VANILLAPDF_CLI_PAGE_RANGE_H */
   ```
-- Include order: the file's own header first, then project headers, then third-party
-  (vanillapdf, CLI11, fmt), then the standard library, each group separated by a blank line.
-- Namespaces are opened one per line and closed with a short comment:
-  ```cpp
-  namespace vanillapdf {
-  namespace cli {
-  ...
-  } // cli
-  } // vanillapdf
-  ```
-- File-local helpers, option structs and constants go in an anonymous namespace
-  (`} // namespace`), not `static`.
+- Includes in three groups with a blank line between them, each sorted: project headers (in a source file, its
+  own header first), third-party headers, the standard library.
+- One namespace per line, closed with a short comment (`} // cli`).
 
-## Naming
+## Comments
 
-- Classes and structs: `PascalCase` (`PdfException`, `HandleGuard`, `SplitOptions`).
-  Exceptions end in `Exception`.
-- Free functions, locals, parameters and struct fields: `snake_case` (`resolve_page_range`,
-  `page_count`). The command entry points are `register_<name>` and `process_<name>`.
-- Class data members: `m_` prefix (`m_handle`, `m_code`).
-- Constants: `UPPER_CASE` (`INFO_FIELDS`, `VANILLAPDF_CLI_ERROR_SUCCESS`).
-- Prefer full, descriptive identifiers over abbreviations: `options` not `opts`, `command`
-  not `cmd`, `signature` not `sig`, `dictionary` not `dict`, `iterator` not `it`.
-  Loop indexes `i` and catch variables `ex` are fine.
+- Say why, or what is not obvious from the code: a rule of the PDF format, the reason for a limit, a trap in the
+  library. Do not repeat the code.
+- Plain, short sentences.
+- `/** @brief ... */` for classes and public methods whose name does not say everything, `//` for the rest.
+- A limit has a comment that explains its value.
+- Refer to an issue with its full URL on a line of its own: `// See also: https://github.com/...`
 
-## Commands
+## Variables and Types
 
-Each command follows the same shape:
+- `= value` for initialization, parentheses for constructors, no braces: `int count = 0;`,
+  `CLI::App app("...")`.
+- One declaration per line.
+- Return an empty value explicitly: `return std::string();`, not `return {};`. Use `std::nullopt` for no value.
+- `std::move` only where it is needed, such as for a `HandleGuard` or a `std::unique_ptr`.
+- Constants of a class are `static constexpr` members. Large tables go to a `*_data.cpp` file.
+- Enums are `enum class`. If a variable can be used before it has a value, the first entry is `Undefined = 0`.
+  Every `switch` over an enum has a `default:` case.
+
+## Control Flow
+
+- Braces around every body, even a single `return`.
+- A blank line after a closing brace, unless another one follows.
+- `count += 1;` instead of `count++;` as a statement. `i++` in a `for` header is fine.
+- Combine conditions with the same result with `||`.
+- In bounds checks the size is on the left: `if (data.size() <= position)`.
+- Do not put different code into a group of similar lines without a blank line and a comment.
+
+## Data from Documents
+
+Everything in a document can be wrong, missing, huge or made to do harm. No document may crash the tool, make it
+run forever or use up the memory.
+
+- Use `MathUtils::SafeAdd`, `SafeMultiply` and `SafeTruncate` where a result may not fit. They return no value
+  instead of overflowing.
+- Parse numbers with `NumberUtils` or `std::from_chars`, never `strtol`, `atoi` or `std::stoi`.
+- Check sizes and offsets before allocating or reading.
+- Limit loops and recursion that a document controls.
+- Floating point values can be infinite or not a number. Check them before converting or printing.
+- Do not print text from a document to the terminal unchecked, as it can contain control characters.
+
+## Error Handling
+
+- Put every library call into `THROW_IF_NOT_SUCCESS(call, "Failed to ...")`. The text is what the user sees.
+- When a result other than success is expected, store it in a variable, test it, and pass the variable to the
+  macro for the remaining errors.
+- Throw `PdfException(code, message)` for errors of the command itself.
+- Messages are short and say what is wrong, without a period: `The output file is the input file`.
+
+## Example
 
 ```cpp
-namespace {
-
 struct SplitOptions {
     std::string input;
     std::string output;
 };
 
-int process_split(const SplitOptions& options) {
-    DocumentGuard document;
-    THROW_IF_NOT_SUCCESS(Document_Open(options.input.c_str(), document.out()), "Failed to open document");
-    ...
+class SplitCommand {
+public:
+    explicit SplitCommand(const SplitOptions& options);
+
+    int Run();
+
+private:
+    void OpenDocument();
+    size_type GetPageCount() const;
+
+    SplitOptions m_options;
+    DocumentGuard m_document;
+    PageTreeGuard m_page_tree;
+};
+
+SplitCommand::SplitCommand(const SplitOptions& options) : m_options(options) {
+}
+
+int SplitCommand::Run() {
+    OpenDocument();
+    auto page_count = GetPageCount();
+    std::cerr << "Pages: " << page_count << "\n";
     return VANILLAPDF_CLI_ERROR_SUCCESS;
 }
 
-} // namespace
+void SplitCommand::OpenDocument() {
+    THROW_IF_NOT_SUCCESS(Document_Open(m_options.input.c_str(), m_document.out()), "Failed to open document");
+
+    CatalogGuard catalog;
+    THROW_IF_NOT_SUCCESS(Document_GetCatalog(m_document, catalog.out()), "Failed to get catalog");
+    THROW_IF_NOT_SUCCESS(Catalog_GetPages(catalog, m_page_tree.out()), "Failed to get page tree");
+}
+
+size_type SplitCommand::GetPageCount() const {
+    size_type page_count = 0;
+    THROW_IF_NOT_SUCCESS(PageTree_GetPageCount(m_page_tree, &page_count), "Failed to get page count");
+    return page_count;
+}
 
 void register_split(CLI::App& app, int& exit_code) {
     auto options = std::make_shared<SplitOptions>();
     auto* command = app.add_subcommand("split", "Split pages from a PDF document");
-    ...
+
+    command->add_option("input", options->input, "Input PDF file")
+        ->required()
+        ->check(CLI::ExistingFile);
+    command->add_option("-o,--output", options->output, "Output PDF file")
+        ->required();
+
     command->callback([options, &exit_code]() {
-        exit_code = process_split(*options);
+        SplitCommand split(*options);
+        exit_code = split.Run();
     });
 }
 ```
-
-- Commands do not catch errors or call `std::exit`: they throw `PdfException` or
-  `PageRangeException`, and `main` reports them once.
-- Every option has a short and a long form where a short form exists (`-o,--output`).
-
-## Error Handling
-
-- Wrap every C API call in `THROW_IF_NOT_SUCCESS(call, "Failed to ...")`. The context is the
-  user-facing message; the macro also records the call, file and line for `-v`.
-- When a non-success result is expected (an optional entry that may be missing), store it in
-  a named `error_type` variable and test it, then pass the variable to the macro for the
-  remaining failures.
-- Throw `PdfException(code, message)` directly for command-level errors (invalid arguments,
-  nothing to do).
-
-## Handles
-
-- Own every C API handle with a `HandleGuard` alias (`DocumentGuard`, `BufferGuard`, ...).
-  Pass `guard.out()` to Create/Get functions and the guard itself where a handle is
-  expected; it converts implicitly.
-- Add a missing alias to `utils/handle_guard.h` rather than releasing handles by hand.
-
-## Variable Initialization
-
-- Prefer `= value` over brace initialization `{value}`, and parentheses for constructors:
-  `CLI::App app("...")`, not `CLI::App app{"..."}`.
-- Return an empty value explicitly: `return std::string();`, not `return {};`.
-- One declaration per line: `integer_type year = 0;` then `integer_type month = 0;`.
-
-## Increment and Decrement
-
-- No standalone `i++` / `++i` statements; use `count += 1`.
-- Increments in a `for` header (`i++`) and prefix increments inside an expression
-  (`entry.index = ++signature_index;`) are fine.
-
-## Control Flow
-
-- Every `if`, `else`, `for` and `while` body is in braces, even a single `return` or `continue`.
-- `} else {` on one line.
-- Combine consecutive conditions that lead to the same result with `||`.
-
-## Function Bodies
-
-- Opening brace at the end of the signature line, body on the following lines, even for
-  one-statement getters. Single-line definitions only for compact tables (`switch` lookups,
-  field tables).
-
-## Nested Calls
-
-- Do not pass the result of one function call directly into another; store each intermediate
-  result in its own named variable first. `THROW_IF_NOT_SUCCESS(call, ...)` wrapping one C API
-  call is the exception.
-  - Good:
-    ```cpp
-    auto permissions = parse_permissions(options.allow);
-    THROW_IF_NOT_SUCCESS(DocumentEncryptionSettings_SetUserAccessPermissions(settings, permissions), "...");
-    ```
-  - Avoid: `DocumentEncryptionSettings_SetUserAccessPermissions(settings, parse_permissions(options.allow))`
-- When a variable holds the converted form of another, name it with a `_converted` suffix
-  (`page_number_converted`).
-
-## Move Semantics
-
-- Do not use `std::move` unless it is mandatory, for example moving a move-only `HandleGuard`.
-
-## Visual Cohesion
-
-- Do not insert structurally different code into a group of similarly-looking lines without
-  separating it with a blank line and a comment.
-- Leave a blank line after a closing brace before the next statement.
