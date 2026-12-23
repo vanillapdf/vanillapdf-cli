@@ -1,10 +1,18 @@
 name: CodeQL
 
 on:
+  # Documentation has nothing to analyze, and the C++ build takes about 10 minutes.
+  # Everything else is analyzed, also in folders that are added later.
   push:
     branches: [ "main", "release/*" ]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
   pull_request:
     branches: [ "main", "release/*" ]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
   schedule:
     - cron: '15 22 * * 6'  # Every Saturday at 22:15 UTC
   workflow_dispatch:
