@@ -331,7 +331,7 @@ jobs:
         run: mkdir -p .vcpkg-cache
 
       - name: Build wheel
-        uses: pypa/cibuildwheel@v4.3.5
+        uses: pypa/cibuildwheel@v4.4.0
         with:
           output-dir: wheelhouse
 
