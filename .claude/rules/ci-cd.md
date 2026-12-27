@@ -23,8 +23,8 @@ paths:
 | `update-vcpkg.yml` | Opens a pull request for a new vcpkg version, weekly |
 | `validate-workflows.yml` | YAML syntax of the workflows |
 
-- `sanity-check.yml` only runs when code, tests or build files change. A pull request for documentation has
-  fewer checks.
+- `sanity-check.yml` and `codeql.yml` only run when the files listed under `paths` change. Add new folders with code
+  there. If CodeQL becomes a required check, it has to report a result for all other changes as well.
 - Start `nightly-check.yml` by hand for a change that depends on the platform or compiler.
 
 ## Workflow Rules
