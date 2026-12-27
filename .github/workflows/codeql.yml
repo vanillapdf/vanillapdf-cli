@@ -1,18 +1,30 @@
 name: CodeQL
 
 on:
-  # Documentation has nothing to analyze, and the C++ build takes about 10 minutes.
-  # Everything else is analyzed, also in folders that are added later.
+  # Only for changes to what is analyzed or built, as the C++ build takes about 10 minutes.
+  # Add new folders with code to both lists. The weekly scan covers everything.
   push:
     branches: [ "main", "release/*" ]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
+    paths:
+      - '.github/**'
+      - 'src/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'cmake/**'
+      - 'CMakeLists.txt'
+      - 'CMakePresets.json'
+      - 'vcpkg.json'
   pull_request:
     branches: [ "main", "release/*" ]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
+    paths:
+      - '.github/**'
+      - 'src/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'cmake/**'
+      - 'CMakeLists.txt'
+      - 'CMakePresets.json'
+      - 'vcpkg.json'
   schedule:
     - cron: '15 22 * * 6'  # Every Saturday at 22:15 UTC
   workflow_dispatch:
