@@ -14,6 +14,7 @@
 ## Adding an Option
 
 - Use the same name as in other commands: `-o,--output`, `-p,--pages`, `--password`, `--json`.
+- Create `--json` output as `nlohmann::ordered_json` and write it with `JSONUtils`, never as text.
 - `--json` output has the same keys every time. A missing value is `null`, and the output is valid JSON for any
   document.
 - Do not change the meaning of an existing option, exit code or JSON key without saying so in the pull

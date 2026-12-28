@@ -3,6 +3,8 @@
 
 #include "signature/verified_signature.h"
 
+#include <nlohmann/json_fwd.hpp>
+
 #include <ostream>
 #include <string>
 #include <vector>
@@ -34,18 +36,18 @@ public:
 
 private:
     static void WriteSignatureText(std::ostream& output, const VerifiedSignature& signature);
-    static void WriteSignatureJSON(std::ostream& output, const VerifiedSignature& signature);
+
+    // Always has the same keys, with null for what is not known
+    static nlohmann::ordered_json CreateSignatureJSON(const VerifiedSignature& signature);
 
     static const char* GetStatusName(VerificationStatus status);
-    static const char* GetCoverageJSON(SignatureCoverage coverage);
+    static const char* GetCoverageName(SignatureCoverage coverage);
 
     // On a single line, as messages with an error of OpenSSL have several
     static std::string FormatMessageText(const std::string& message);
 
     static const char* FormatFlagText(bool value);
-    static const char* FormatFlagJSON(bool value);
     static const char* FormatCoverageText(SignatureCoverage coverage);
-    static const char* FormatCoverageJSON(SignatureCoverage coverage);
 
     std::string m_file;
     std::vector<VerifiedSignature> m_signatures;

@@ -43,7 +43,7 @@ Look here before writing a new one.
 | `unicode_utils.h` | `UnicodeUtils`: UTF-8 and UTF-16 |
 | `number_utils.h` | `NumberUtils`: parses numbers without throwing |
 | `math_utils.h` | `MathUtils`: arithmetic that reports overflows |
-| `json.h` | `json_escape` |
+| `json_utils.h` | `JSONUtils`: writes the `--json` output of all commands |
 | `page_range.h` | `resolve_page_range` for `-p` / `--pages` |
 
 ## Signatures (`src/signature/`)

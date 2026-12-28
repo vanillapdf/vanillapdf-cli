@@ -31,7 +31,7 @@ There is no `GLOB`. A new file has to be added to:
 
 ## Dependencies
 
-- vanillapdf, CLI11 and fmt. The tests also use GoogleTest and nlohmann-json.
+- vanillapdf, CLI11, fmt and nlohmann-json. The tests also use GoogleTest.
 - The versions are pinned in one place each: vanillapdf by `VANILLAPDF_GIT_TAG` in `cmake/vanillapdf.cmake`,
   vcpkg and all of its packages by `GIT_TAG` in `cmake/vcpkg_init.cmake`.
 - Every dependency must also be available from the system (`VANILLAPDF_CLI_EXTERNAL_*`), as deb, rpm and Homebrew

@@ -7,6 +7,7 @@ class VanillapdfCli < Formula
   head "https://github.com/vanillapdf/vanillapdf-cli.git", branch: "@VANILLAPDF_CLI_HEAD_BRANCH@"
 
   depends_on "cmake" => :build
+  depends_on "nlohmann-json" => :build
   depends_on "cli11"
   depends_on "fmt"
   depends_on "vanillapdf"
@@ -17,6 +18,7 @@ class VanillapdfCli < Formula
       -DVANILLAPDF_CLI_EXTERNAL_VANILLAPDF=ON
       -DVANILLAPDF_CLI_EXTERNAL_CLI11=ON
       -DVANILLAPDF_CLI_EXTERNAL_FMT=ON
+      -DVANILLAPDF_CLI_EXTERNAL_NLOHMANN_JSON=ON
     ]
 
     system "cmake", "-S", ".", "-B", "build", *args, *std_cmake_args

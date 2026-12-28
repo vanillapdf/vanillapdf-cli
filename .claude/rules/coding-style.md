@@ -31,10 +31,10 @@ change: that is a pull request of its own, without changes in behaviour.
   `THROW_IF_NOT_SUCCESS(call, ...)` around one library call is fine.
   - Good:
     ```cpp
-    auto escaped_name = json_escape(name);
+    auto escaped_name = UnicodeUtils::EscapeControlCharacters(name);
     output.append(escaped_name);
     ```
-  - Avoid: `output.append(json_escape(name));`
+  - Avoid: `output.append(UnicodeUtils::EscapeControlCharacters(name));`
 
 ## Naming
 

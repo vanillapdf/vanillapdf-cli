@@ -44,6 +44,7 @@ cmake --preset vcpkg       # VCPKG_ROOT must be set
 | `VANILLAPDF_CLI_EXTERNAL_VANILLAPDF` | `OFF` | Use system-installed vanillapdf |
 | `VANILLAPDF_CLI_EXTERNAL_CLI11` | `OFF` | Use system-installed CLI11 |
 | `VANILLAPDF_CLI_EXTERNAL_FMT` | `OFF` | Use system-installed fmt |
+| `VANILLAPDF_CLI_EXTERNAL_NLOHMANN_JSON` | `OFF` | Use system-installed nlohmann-json |
 | `VANILLAPDF_GIT_TAG` | pinned release (see `cmake/vanillapdf.cmake`) | vanillapdf branch / tag for FetchContent |
 | `VANILLAPDF_CLI_ENABLE_TESTS` | `OFF` | Build unit and integration tests |
 

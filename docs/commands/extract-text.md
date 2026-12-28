@@ -58,17 +58,20 @@ vanillapdf-cli extract-text report.pdf -p 1 --json
   "pages": [
     {
       "page": 1,
-      "width": 612,
-      "height": 792,
+      "width": 612.0,
+      "height": 792.0,
       "rotation": 0,
       "text": "Annual Report\n",
       "spans": [
-        {"text": "Annual Report", "x": 72, "y": 62.4, "width": 75.36, "height": 12, "font": "Helvetica", "size": 12}
+        {"text": "Annual Report", "x": 72.0, "y": 62.4, "width": 75.36, "height": 12.0, "font": "Helvetica", "size": 12.0}
       ]
     }
   ]
 }
 ```
+
+The command writes each page on a single line. The example has more line breaks to
+make it easier to read, and a tool such as `jq` can add them.
 
 A span is a run of text on one line in one font. `x` and `y` are the top left
 corner of its box, in points from the top left corner of the page as displayed,

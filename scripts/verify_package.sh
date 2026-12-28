@@ -44,7 +44,7 @@ $unexpected"
 # The binary links these statically, so their notices must ship with it.
 notice="$root/share/doc/vanillapdf-cli/NOTICE.md"
 [ -s "$notice" ] || fail "missing NOTICE.md"
-for name in OpenSSL libjpeg-turbo zlib OpenJPEG spdlog fmt CLI11; do
+for name in OpenSSL libjpeg-turbo zlib OpenJPEG spdlog fmt CLI11 nlohmann-json; do
     grep -Eq "^# $name[[:space:]]*$" "$notice" || fail "NOTICE.md has no section for $name"
 done
 

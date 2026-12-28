@@ -149,4 +149,9 @@ TEST(VerificationReport, WritesValidJSON) {
     EXPECT_EQ(parsed["signatures"][0]["covers_whole_document"], false);
     EXPECT_EQ(parsed["signatures"][1]["status"], "Invalid");
     EXPECT_TRUE(parsed["signatures"][1]["covers_whole_document"].is_null());
+
+    // The keys are there for every signature
+    EXPECT_TRUE(parsed["signatures"][0]["message"].is_null());
+    EXPECT_TRUE(parsed["signatures"][1].contains("signer"));
+    EXPECT_TRUE(parsed["signatures"][1]["signer"].is_null());
 }

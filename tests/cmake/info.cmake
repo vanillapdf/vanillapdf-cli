@@ -10,3 +10,9 @@ set_tests_properties(cli_info_minimal PROPERTIES PASS_REGULAR_EXPRESSION "Pages:
 
 add_test(NAME cli_info_minimal_json COMMAND vanillapdf-cli info "${CLI_FIXTURES}/minimal.pdf" --json)
 set_tests_properties(cli_info_minimal_json PROPERTIES PASS_REGULAR_EXPRESSION "\"pages\": 1")
+
+# The title has a byte that is not valid UTF-8, which JSON does not allow. The file is
+# written by scripts/make_info_fixtures.py.
+add_test(NAME cli_info_invalid_title_json
+    COMMAND vanillapdf-cli info "${CLI_FIXTURES}/invalid_title.pdf" --json)
+set_tests_properties(cli_info_invalid_title_json PROPERTIES PASS_REGULAR_EXPRESSION "\"title\": \"A�B\"")

@@ -1,7 +1,7 @@
 #include "text/output/json_text_writer.h"
-#include "utils/json.h"
+#include "utils/json_utils.h"
 
-#include <fmt/format.h>
+#include <nlohmann/json.hpp>
 
 #include <cmath>
 #include <utility>
@@ -27,73 +27,69 @@ void JSONTextWriter::WriteSeparator() {
 }
 
 void JSONTextWriter::WriteContent(std::size_t page_number, const PageText& page) {
-    auto text = FormatText(page);
     auto spans = SpanBuilder::Build(page.glyphs);
 
-    m_output << "    {\n";
-    m_output << "      \"page\": " << page_number << ",\n";
-    m_output << "      \"width\": " << FormatCoordinate(page.width) << ",\n";
-    m_output << "      \"height\": " << FormatCoordinate(page.height) << ",\n";
-    m_output << "      \"rotation\": " << page.rotation << ",\n";
-    m_output << "      \"text\": " << json_escape(text) << ",\n";
-    m_output << "      \"spans\": ";
-    WriteSpans(spans);
-    m_output << "\n    }";
+    nlohmann::ordered_json result;
+    result["page"] = page_number;
+    result["width"] = RoundCoordinate(page.width);
+    result["height"] = RoundCoordinate(page.height);
+    result["rotation"] = page.rotation;
+    result["text"] = FormatText(page);
+    result["spans"] = CreateSpans(spans);
+    WriteObject(result);
 }
 
 void JSONTextWriter::WriteMissingPage(std::size_t page_number) {
-    m_output << "    {\n";
-    m_output << "      \"page\": " << page_number << ",\n";
-    m_output << "      \"width\": null,\n";
-    m_output << "      \"height\": null,\n";
-    m_output << "      \"rotation\": null,\n";
-    m_output << "      \"text\": null,\n";
-    m_output << "      \"spans\": []\n";
-    m_output << "    }";
+    nlohmann::ordered_json result;
+    result["page"] = page_number;
+    result["width"] = nullptr;
+    result["height"] = nullptr;
+    result["rotation"] = nullptr;
+    result["text"] = nullptr;
+    result["spans"] = nlohmann::ordered_json::array();
+    WriteObject(result);
 }
 
-void JSONTextWriter::WriteSpans(const std::vector<TextSpan>& spans) {
-    if (spans.empty()) {
-        m_output << "[]";
-        return;
-    }
+void JSONTextWriter::WriteObject(const nlohmann::ordered_json& page) {
+    auto formatted = JSONUtils::FormatCompact(page);
+    m_output << "    " << formatted;
+}
 
-    const char* separator = "[\n";
+nlohmann::ordered_json JSONTextWriter::CreateSpans(const std::vector<TextSpan>& spans) {
+    // Stays an array when there is no text
+    auto result = nlohmann::ordered_json::array();
     for (const auto& span : spans) {
-        m_output << separator;
-        WriteSpan(span);
-        separator = ",\n";
+        auto span_json = CreateSpan(span);
+        result.push_back(std::move(span_json));
     }
 
-    m_output << "\n      ]";
+    return result;
 }
 
-void JSONTextWriter::WriteSpan(const TextSpan& span) {
-    m_output << "        {\"text\": " << json_escape(span.text);
-    m_output << ", \"x\": " << FormatCoordinate(span.x);
-    m_output << ", \"y\": " << FormatCoordinate(span.y);
-    m_output << ", \"width\": " << FormatCoordinate(span.width);
-    m_output << ", \"height\": " << FormatCoordinate(span.height);
-    m_output << ", \"font\": " << json_escape(*span.font_name);
-    m_output << ", \"size\": " << FormatCoordinate(span.font_size) << "}";
+nlohmann::ordered_json JSONTextWriter::CreateSpan(const TextSpan& span) {
+    nlohmann::ordered_json result;
+    result["text"] = span.text;
+    result["x"] = RoundCoordinate(span.x);
+    result["y"] = RoundCoordinate(span.y);
+    result["width"] = RoundCoordinate(span.width);
+    result["height"] = RoundCoordinate(span.height);
+    result["font"] = *span.font_name;
+    result["size"] = RoundCoordinate(span.font_size);
+    return result;
 }
 
-std::string JSONTextWriter::FormatCoordinate(double value) {
-    // JSON has no way to write these
-    if (!std::isfinite(value)) {
-        return "null";
-    }
-
-    // Too large to round, but such a value has no decimals anyway
+double JSONTextWriter::RoundCoordinate(double value) {
+    // Too large to round, but such a value has no decimals anyway. Infinity and NaN
+    // are written as null, as JSON has no way to write them.
     auto scaled = value * 100;
     if (!std::isfinite(scaled)) {
-        return fmt::format("{}", value);
+        return value;
     }
 
     auto rounded = std::round(scaled) / 100;
 
     // Adding zero turns a negative zero into a positive one
-    return fmt::format("{}", rounded + 0.0);
+    return rounded + 0.0;
 }
 
 } // text

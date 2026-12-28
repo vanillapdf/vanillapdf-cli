@@ -16,7 +16,8 @@
                 "VANILLAPDF_CLI_INTERNAL_VCPKG": "OFF",
                 "VANILLAPDF_CLI_EXTERNAL_VANILLAPDF": "ON",
                 "VANILLAPDF_CLI_EXTERNAL_CLI11": "ON",
-                "VANILLAPDF_CLI_EXTERNAL_FMT": "ON"
+                "VANILLAPDF_CLI_EXTERNAL_FMT": "ON",
+                "VANILLAPDF_CLI_EXTERNAL_NLOHMANN_JSON": "ON"
             }
         },
         {
