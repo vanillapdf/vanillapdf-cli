@@ -66,7 +66,7 @@ List all digital signatures embedded in a PDF.
 ### Synopsis
 
 ```
-vanillapdf-cli sign list <input> [--json]
+vanillapdf-cli sign list <input> [--json] [--password <password>]
 ```
 
 ### Arguments
@@ -75,6 +75,7 @@ vanillapdf-cli sign list <input> [--json]
 |---|---|---|
 | `input` | Yes | PDF file to inspect |
 | `--json` | No | Emit results as JSON |
+| `--password` | No | Password for an encrypted input |
 
 ### Example
 
@@ -148,6 +149,7 @@ vanillapdf-cli sign verify <input> [options]
 | `--check-signing-time` | No | Verify certificate validity at the time of signing |
 | `--allow-weak` | No | Allow weak digest algorithms (MD5, SHA-1, RSA < 2048) |
 | `--json` | No | Output results as JSON |
+| `--password` | No | Password for an encrypted input |
 
 ### Example
 

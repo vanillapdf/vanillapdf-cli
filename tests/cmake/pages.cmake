@@ -52,3 +52,34 @@ add_test(NAME cli_pages_insert_count
     COMMAND vanillapdf-cli info "${CMAKE_BINARY_DIR}/test_pages_ins.pdf")
 set_tests_properties(cli_pages_insert_count PROPERTIES
     FIXTURES_REQUIRED PAGES_INS PASS_REGULAR_EXPRESSION "Pages: 4")
+
+# insert: the text shows that the right pages are in the right place (#88)
+# Before the first page
+add_test(NAME cli_pages_insert_first
+    COMMAND vanillapdf-cli pages insert "${CLI_FIXTURES}/numbers.pdf"
+            -o "${CMAKE_BINARY_DIR}/test_pages_ins_first.pdf" --from "${CLI_FIXTURES}/letters.pdf" --at 1)
+set_tests_properties(cli_pages_insert_first PROPERTIES FIXTURES_SETUP PAGES_INS_FIRST)
+add_test(NAME cli_pages_insert_first_order
+    COMMAND vanillapdf-cli extract-text "${CMAKE_BINARY_DIR}/test_pages_ins_first.pdf")
+set_tests_properties(cli_pages_insert_first_order PROPERTIES
+    FIXTURES_REQUIRED PAGES_INS_FIRST PASS_REGULAR_EXPRESSION "^A[^A-Za-z]+B[^A-Za-z]+one[^A-Za-z]+two[^A-Za-z]+three")
+
+# Between two pages
+add_test(NAME cli_pages_insert_middle
+    COMMAND vanillapdf-cli pages insert "${CLI_FIXTURES}/numbers.pdf"
+            -o "${CMAKE_BINARY_DIR}/test_pages_ins_middle.pdf" --from "${CLI_FIXTURES}/letters.pdf" --at 2)
+set_tests_properties(cli_pages_insert_middle PROPERTIES FIXTURES_SETUP PAGES_INS_MIDDLE)
+add_test(NAME cli_pages_insert_middle_order
+    COMMAND vanillapdf-cli extract-text "${CMAKE_BINARY_DIR}/test_pages_ins_middle.pdf")
+set_tests_properties(cli_pages_insert_middle_order PROPERTIES
+    FIXTURES_REQUIRED PAGES_INS_MIDDLE PASS_REGULAR_EXPRESSION "^one[^A-Za-z]+A[^A-Za-z]+B[^A-Za-z]+two[^A-Za-z]+three")
+
+# Without a position, after the last page
+add_test(NAME cli_pages_insert_end
+    COMMAND vanillapdf-cli pages insert "${CLI_FIXTURES}/numbers.pdf"
+            -o "${CMAKE_BINARY_DIR}/test_pages_ins_end.pdf" --from "${CLI_FIXTURES}/letters.pdf")
+set_tests_properties(cli_pages_insert_end PROPERTIES FIXTURES_SETUP PAGES_INS_END)
+add_test(NAME cli_pages_insert_end_order
+    COMMAND vanillapdf-cli extract-text "${CMAKE_BINARY_DIR}/test_pages_ins_end.pdf")
+set_tests_properties(cli_pages_insert_end_order PROPERTIES
+    FIXTURES_REQUIRED PAGES_INS_END PASS_REGULAR_EXPRESSION "^one[^A-Za-z]+two[^A-Za-z]+three[^A-Za-z]+A[^A-Za-z]+B")

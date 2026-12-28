@@ -6,6 +6,7 @@
 #include "signature/verification_status.h"
 #include "signature/verified_signature.h"
 #include "utils/handle_guard.h"
+#include "utils/input_document.h"
 
 #include <vanillapdf/c_vanillapdf_api.h>
 
@@ -22,8 +23,8 @@ namespace signature {
  */
 class SignatureVerifier {
 public:
-    SignatureVerifier(const std::string& input_path, DocumentGuard document,
-        TrustedCertificateStoreGuard certificate_store, SignatureVerificationSettingsGuard settings);
+    SignatureVerifier(InputDocument document, TrustedCertificateStoreGuard certificate_store,
+        SignatureVerificationSettingsGuard settings);
 
     /**
      * @brief Verifies a signature. The message has the reason when it cannot be checked.
@@ -59,8 +60,7 @@ private:
 
     static std::string ReadBuffer(BufferHandle* buffer);
 
-    std::string m_input_path;
-    DocumentGuard m_document;
+    InputDocument m_document;
     TrustedCertificateStoreGuard m_certificate_store;
     SignatureVerificationSettingsGuard m_settings;
 };

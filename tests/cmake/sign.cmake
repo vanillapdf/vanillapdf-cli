@@ -201,3 +201,37 @@ set_tests_properties(cli_sign_add_control PROPERTIES FIXTURES_SETUP SIGNED_CONTR
 add_test(NAME cli_sign_list_control COMMAND vanillapdf-cli sign list "${CMAKE_BINARY_DIR}/test_sign_control.pdf")
 set_tests_properties(cli_sign_list_control PROPERTIES
     FIXTURES_REQUIRED SIGNED_CONTROL PASS_REGULAR_EXPRESSION "Name: A.x1BB")
+
+# Encrypted documents. Encrypting a signed document breaks its signature, but it is still found.
+add_test(NAME cli_sign_encrypt_signed
+    COMMAND vanillapdf-cli encrypt add "${CMAKE_BINARY_DIR}/test_sign_meta.pdf"
+            -o "${CMAKE_BINARY_DIR}/test_sign_encrypted.pdf" -p secret)
+set_tests_properties(cli_sign_encrypt_signed PROPERTIES
+    FIXTURES_REQUIRED SIGNED_META FIXTURES_SETUP SIGNED_ENCRYPTED)
+
+add_test(NAME cli_sign_list_password
+    COMMAND vanillapdf-cli sign list "${CMAKE_BINARY_DIR}/test_sign_encrypted.pdf" --password secret)
+set_tests_properties(cli_sign_list_password PROPERTIES
+    FIXTURES_REQUIRED SIGNED_ENCRYPTED PASS_REGULAR_EXPRESSION "Name: Jane Smith")
+
+add_test(NAME cli_sign_list_no_password
+    COMMAND vanillapdf-cli sign list "${CMAKE_BINARY_DIR}/test_sign_encrypted.pdf")
+set_tests_properties(cli_sign_list_no_password PROPERTIES
+    FIXTURES_REQUIRED SIGNED_ENCRYPTED PASS_REGULAR_EXPRESSION "The document is encrypted and needs a password")
+
+add_test(NAME cli_sign_verify_password
+    COMMAND vanillapdf-cli sign verify "${CMAKE_BINARY_DIR}/test_sign_encrypted.pdf" --password secret
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_password PROPERTIES
+    FIXTURES_REQUIRED SIGNED_ENCRYPTED PASS_REGULAR_EXPRESSION "Status: Invalid")
+
+add_test(NAME cli_sign_verify_no_password
+    COMMAND vanillapdf-cli sign verify "${CMAKE_BINARY_DIR}/test_sign_encrypted.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_no_password PROPERTIES
+    FIXTURES_REQUIRED SIGNED_ENCRYPTED PASS_REGULAR_EXPRESSION "The document is encrypted and needs a password")
+add_test(NAME cli_sign_verify_no_password_exit_code
+    COMMAND vanillapdf-cli sign verify "${CMAKE_BINARY_DIR}/test_sign_encrypted.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_no_password_exit_code PROPERTIES
+    FIXTURES_REQUIRED SIGNED_ENCRYPTED WILL_FAIL TRUE)
