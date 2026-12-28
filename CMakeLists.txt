@@ -212,6 +212,11 @@ target_link_libraries(vanillapdf-cli PRIVATE
     fmt::fmt
 )
 
+# GCC 8 (Rocky Linux 8) keeps std::filesystem in a separate library
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9)
+    target_link_libraries(vanillapdf-cli PRIVATE stdc++fs)
+endif()
+
 target_include_directories(vanillapdf-cli PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
