@@ -16,3 +16,8 @@ set_tests_properties(cli_info_minimal_json PROPERTIES PASS_REGULAR_EXPRESSION "\
 add_test(NAME cli_info_invalid_title_json
     COMMAND vanillapdf-cli info "${CLI_FIXTURES}/invalid_title.pdf" --json)
 set_tests_properties(cli_info_invalid_title_json PROPERTIES PASS_REGULAR_EXPRESSION "\"title\": \"A�B\"")
+
+# The title is there, but empty. Written by the same script.
+add_test(NAME cli_info_empty_title COMMAND vanillapdf-cli info "${CLI_FIXTURES}/empty_title.pdf")
+add_test(NAME cli_info_empty_title_json COMMAND vanillapdf-cli info "${CLI_FIXTURES}/empty_title.pdf" --json)
+set_tests_properties(cli_info_empty_title_json PROPERTIES PASS_REGULAR_EXPRESSION "\"title\": \"\"")

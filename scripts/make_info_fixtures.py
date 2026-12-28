@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Write the PDF file used by the info tests.
+"""Write the PDF files used by the info tests.
 
 Usage: make_info_fixtures.py [<output directory>]
 
-The output directory defaults to tests/fixtures. The file is committed, so this only
-has to be run to change it. Needs pikepdf (pip install pikepdf).
+The output directory defaults to tests/fixtures. The files are committed, so this only
+has to be run to change or add one. Needs pikepdf (pip install pikepdf).
 """
 
 import sys
@@ -15,11 +15,11 @@ import pikepdf
 FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
 
 
-def write_invalid_title(path):
-    """Write a document with a title that starts like UTF-8, but contains an invalid byte."""
+def write_document(path, title):
+    """Write a document with one empty page and the bytes of the title."""
     with pikepdf.new() as pdf:
         pdf.add_blank_page()
-        pdf.trailer.Info = pdf.make_indirect(pikepdf.Dictionary(Title=pikepdf.String(b"\xef\xbb\xbfA\xffB")))
+        pdf.trailer.Info = pdf.make_indirect(pikepdf.Dictionary(Title=pikepdf.String(title)))
         pdf.save(path, static_id=True)
 
 
@@ -28,7 +28,10 @@ def main():
         sys.exit(__doc__)
 
     output = Path(sys.argv[1]) if len(sys.argv) == 2 else FIXTURES
-    write_invalid_title(output / "invalid_title.pdf")
+
+    # Starts like UTF-8, but contains an invalid byte
+    write_document(output / "invalid_title.pdf", b"\xef\xbb\xbfA\xffB")
+    write_document(output / "empty_title.pdf", b"")
 
 
 if __name__ == "__main__":
