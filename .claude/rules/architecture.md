@@ -40,7 +40,7 @@ Look here before writing a new one.
 | `handle_guard.h` | RAII owners of the C API handles (`DocumentGuard`, `BufferGuard`, ...) |
 | `object_utils.h` | `ObjectUtils`: lenient access to PDF objects, resolving references |
 | `encoding.h` | `to_string_utf8`: PDF text strings to UTF-8 |
-| `text_string_encoder.h` | `TextStringEncoder`: UTF-8 to PDF text strings |
+| `text_string_utils.h` | `TextStringUtils`: UTF-8 to PDF text strings |
 | `unicode_utils.h` | `UnicodeUtils`: UTF-8 and UTF-16 |
 | `number_utils.h` | `NumberUtils`: parses numbers without throwing |
 | `math_utils.h` | `MathUtils`: arithmetic that reports overflows |

@@ -26,7 +26,7 @@ one here `needs-native-api`, rather than working around it at length.
   `TextStringEncoding_Detect` does not.
 - File names and passwords are passed on as they are.
 - Text strings in a document are in PDFDocEncoding, UTF-16BE or UTF-8. Read them with `to_string_utf8`, write
-  them with `TextStringEncoder`. The library has functions to read these encodings, but none to write them.
+  them with `TextStringUtils`. The library has functions to read these encodings, but none to write them.
 
 ## Known Traps
 

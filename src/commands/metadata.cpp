@@ -3,7 +3,7 @@
 #include "utils/handle_guard.h"
 #include "utils/object_utils.h"
 #include "utils/output_path.h"
-#include "utils/text_string_encoder.h"
+#include "utils/text_string_utils.h"
 
 #include <CLI/CLI.hpp>
 #include <fmt/chrono.h>
@@ -120,8 +120,7 @@ void apply_field(DictionaryObjectHandle* info_dictionary, const char* key, const
         return;
     }
 
-    TextStringEncoder encoder;
-    auto literal_string = encoder.CreateString(value);
+    auto literal_string = TextStringUtils::CreateString(value);
 
     StringObjectGuard string_object;
     THROW_IF_NOT_SUCCESS(LiteralStringObject_ToStringObject(literal_string, string_object.out()),

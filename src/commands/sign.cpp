@@ -7,7 +7,7 @@
 #include "utils/handle_guard.h"
 #include "utils/json_utils.h"
 #include "utils/output_path.h"
-#include "utils/text_string_encoder.h"
+#include "utils/text_string_utils.h"
 #include "utils/unicode_utils.h"
 
 #include <CLI/CLI.hpp>
@@ -137,8 +137,7 @@ void set_optional_signature_string(DocumentSignatureSettingsHandle* settings, co
         return;
     }
 
-    TextStringEncoder encoder;
-    auto literal_string = encoder.CreateString(value);
+    auto literal_string = TextStringUtils::CreateString(value);
     THROW_IF_NOT_SUCCESS(setter(settings, literal_string), context);
 }
 
