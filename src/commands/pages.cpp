@@ -86,34 +86,28 @@ int process_pages_insert(const PagesInsertOptions& options) {
 
     // Insert before 1-based page --at; out of range (or omitted) appends at the end
     bool position_in_range = (options.at >= 1) && (static_cast<size_type>(options.at) <= page_count);
-    bool append_at_end = !position_in_range;
-    size_type insert_position = append_at_end ? 0 : static_cast<size_type>(options.at);
+    size_type insert_position = position_in_range ? static_cast<size_type>(options.at) : page_count + 1;
 
     DocumentGuard source_document;
-    CatalogGuard source_catalog;
-    PageTreeGuard source_page_tree;
-    open_page_tree(options.from, source_document, source_catalog, source_page_tree);
+    THROW_IF_NOT_SUCCESS(Document_Open(options.from.c_str(), source_document.out()), "Failed to open document");
 
-    size_type source_page_count = 0;
-    THROW_IF_NOT_SUCCESS(PageTree_GetPageCount(source_page_tree, &source_page_count),
-        "Failed to get source page count");
+    // Workaround: PageTree_InsertPage does not copy a page of another document, and the
+    // output would refer to a wrong page. Append copies of the pages and move them.
+    THROW_IF_NOT_SUCCESS(Document_AppendDocument(document, source_document), "Failed to append pages");
 
-    // Page numbers are 1-based; keep the inserted pages in their source order
-    for (size_type page_number = 1; page_number <= source_page_count; page_number++) {
+    size_type total_page_count = 0;
+    THROW_IF_NOT_SUCCESS(PageTree_GetPageCount(page_tree, &total_page_count), "Failed to get page count");
+
+    // Moving the last page each time keeps the copies in order
+    for (size_type i = page_count; i < total_page_count; i++) {
         PageObjectGuard page;
-        THROW_IF_NOT_SUCCESS(PageTree_GetPage(source_page_tree, page_number, page.out()), "Failed to get source page");
-
-        if (append_at_end) {
-            THROW_IF_NOT_SUCCESS(PageTree_AppendPage(page_tree, page), "Failed to append page");
-        } else {
-            auto target_position = insert_position + (page_number - 1);
-            THROW_IF_NOT_SUCCESS(PageTree_InsertPage(page_tree, target_position, page), "Failed to insert page");
-        }
+        THROW_IF_NOT_SUCCESS(PageTree_GetPage(page_tree, total_page_count, page.out()), "Failed to get page");
+        THROW_IF_NOT_SUCCESS(PageTree_RemovePage(page_tree, total_page_count), "Failed to move page");
+        THROW_IF_NOT_SUCCESS(PageTree_InsertPage(page_tree, insert_position, page), "Failed to insert page");
     }
 
     THROW_IF_NOT_SUCCESS(Document_Save(document, options.output.c_str()), "Failed to save output");
 
-    auto total_page_count = page_count + source_page_count;
     std::cerr << "Wrote: " << options.output << " (" << total_page_count << " pages)\n";
 
     return VANILLAPDF_CLI_ERROR_SUCCESS;
