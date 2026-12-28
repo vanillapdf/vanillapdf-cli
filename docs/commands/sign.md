@@ -155,6 +155,7 @@ Signature #1:
   Status: Valid
   Signature valid: yes
   Document intact: yes
+  Covers whole document: yes
   Certificate trusted: yes
   Signer: Jane Smith
 ```
@@ -169,15 +170,53 @@ vanillapdf-cli sign verify contract-signed.pdf \
 ```json
 {
   "file": "contract-signed.pdf",
+  "changed_after_signing": false,
   "signatures": [
     {
       "index": 1,
       "status": "CertificateUntrusted",
       "signature_valid": true,
       "document_intact": true,
+      "coverage": "whole_document",
+      "covers_whole_document": true,
       "certificate_trusted": false,
       "signer": "Jane Smith"
     }
   ]
 }
 ```
+
+### Changes after signing
+
+A signature covers the file as it was when it was signed. Content can be added
+after that without breaking the signature: `Document intact` is still `yes`, but
+`Covers whole document` is `no`.
+
+This is normal for a document signed by several people, as each signature covers
+only the ones before it. If no valid signature covers the whole document, a warning
+is printed to `stderr`, and `changed_after_signing` is `true` in the JSON output.
+Check such a document before relying on its signatures, as what it shows may have
+changed. The warning does not affect the exit code.
+
+### Signatures that leave out content
+
+A signature always leaves out its own bytes. If it leaves out anything else, that part
+could have any content without breaking the signature. A warning is printed to `stderr`,
+and `coverage` is `partial` in the JSON output. Do not rely on such a signature. It is not
+checked for changes after signing, and does not affect the exit code.
+
+### Coverage in the JSON output
+
+| `coverage` | `covers_whole_document` | Meaning |
+|---|---|---|
+| `whole_document` | `true` | Everything but the signature itself |
+| `earlier_revision` | `false` | The file as it was when it was signed, content was added later |
+| `partial` | `false` | Other parts are left out as well |
+| `null` | `null` | Not known, as the signature could not be read |
+
+### Exit code
+
+| Code | Meaning |
+|---|---|
+| `0` | The status of every signature is `Valid`, or there are no signatures |
+| `1` | A signature has another status, including `CertificateUntrusted`, or the file could not be read |
