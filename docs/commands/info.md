@@ -5,7 +5,7 @@ Display metadata and page count for a PDF file.
 ## Synopsis
 
 ```
-vanillapdf-cli info <input> [--json]
+vanillapdf-cli info <input> [--json] [--password <password>]
 ```
 
 ## Arguments
@@ -14,6 +14,7 @@ vanillapdf-cli info <input> [--json]
 |---|---|---|
 | `input` | Yes | PDF file to inspect |
 | `--json` | No | Emit results as JSON |
+| `--password` | No | Password for an encrypted input |
 
 ## Example
 

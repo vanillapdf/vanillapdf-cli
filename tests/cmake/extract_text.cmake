@@ -104,4 +104,4 @@ set_tests_properties(cli_extract_text_encrypted PROPERTIES
 add_test(NAME cli_extract_text_wrong_password
     COMMAND vanillapdf-cli extract-text "${CMAKE_BINARY_DIR}/test_extract_text_encrypted.pdf" --password wrong)
 set_tests_properties(cli_extract_text_wrong_password PROPERTIES
-    FIXTURES_REQUIRED EXTRACT_TEXT_ENCRYPTED PASS_REGULAR_EXPRESSION "Failed to set password")
+    FIXTURES_REQUIRED EXTRACT_TEXT_ENCRYPTED PASS_REGULAR_EXPRESSION "The password is not correct")

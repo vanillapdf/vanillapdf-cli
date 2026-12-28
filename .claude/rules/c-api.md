@@ -38,6 +38,7 @@ one here `needs-native-api`, rather than working around it at length.
 - **`Document_Create` adds a blank page.** Start from an existing document and remove pages instead, as `split`
   and `merge` do.
 - **A password is set after opening:** `File_Open`, `Document_OpenFile`, then `File_SetEncryptionPassword`.
+  `InputDocument` does this.
 - **`VANILLAPDF_ERROR_GENERAL` is printed as 4294967295.** Prefer a more specific code for errors of the CLI.
 - **`DocumentEncryptionSettings` allow nothing by default.** Without `SetUserAccessPermissions` the user cannot
   even print. Without an owner password the permissions have no effect.

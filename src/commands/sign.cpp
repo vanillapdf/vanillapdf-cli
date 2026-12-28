@@ -5,6 +5,7 @@
 #include "utils/encoding.h"
 #include "utils/error.h"
 #include "utils/handle_guard.h"
+#include "utils/input_document.h"
 #include "utils/json_utils.h"
 #include "utils/output_path.h"
 
@@ -40,11 +41,13 @@ struct SignAddOptions {
 
 struct SignListOptions {
     std::string input;
+    std::string password;
     bool json_output = false;
 };
 
 struct SignVerifyOptions {
     std::string input;
+    std::string password;
     std::vector<std::string> trusted_certificates;
     bool load_system_certificates = true;
     bool skip_certificate_validation = false;
@@ -332,12 +335,11 @@ void read_signature_entry(SignatureFieldHandle* signature_field, SignatureListEn
 }
 
 int process_sign_list(const SignListOptions& options) {
-    DocumentGuard document;
-    THROW_IF_NOT_SUCCESS(Document_Open(options.input.c_str(), document.out()), "Failed to open document");
+    InputDocument input(options.input, options.password);
 
     std::vector<SignatureListEntry> entries;
     signature::SignatureFieldFinder finder;
-    auto signature_fields = finder.FindSignedFields(document);
+    auto signature_fields = finder.FindSignedFields(input.GetDocument());
     int signature_index = 0;
 
     for (const auto& signature_field : signature_fields) {
@@ -356,17 +358,13 @@ int process_sign_list(const SignListOptions& options) {
     return VANILLAPDF_CLI_ERROR_SUCCESS;
 }
 
-std::vector<signature::VerifiedSignature> verify_signatures(const std::string& input_path,
+std::vector<signature::VerifiedSignature> verify_signatures(InputDocument document,
     TrustedCertificateStoreGuard certificate_store, SignatureVerificationSettingsGuard settings) {
     std::vector<signature::VerifiedSignature> entries;
 
-    DocumentGuard document;
-    THROW_IF_NOT_SUCCESS(Document_Open(input_path.c_str(), document.out()), "Failed to open document");
-
     signature::SignatureFieldFinder finder;
-    auto signature_fields = finder.FindSignedFields(document);
-    signature::SignatureVerifier verifier(input_path, std::move(document), std::move(certificate_store),
-        std::move(settings));
+    auto signature_fields = finder.FindSignedFields(document.GetDocument());
+    signature::SignatureVerifier verifier(std::move(document), std::move(certificate_store), std::move(settings));
     int signature_index = 0;
 
     for (const auto& signature_field : signature_fields) {
@@ -430,7 +428,8 @@ int process_sign_verify(const SignVerifyOptions& options) {
             "Failed to set allow weak algorithms");
     }
 
-    auto signatures = verify_signatures(options.input, std::move(certificate_store), std::move(settings));
+    InputDocument document(options.input, options.password);
+    auto signatures = verify_signatures(std::move(document), std::move(certificate_store), std::move(settings));
     signature::VerificationReport report(options.input, signatures);
 
     if (options.json_output) {
@@ -483,6 +482,7 @@ void register_sign(CLI::App& app, int& exit_code) {
         ->required()
         ->check(CLI::ExistingFile);
     list_command->add_flag("--json", list_options->json_output, "Output results as JSON");
+    list_command->add_option("--password", list_options->password, "Password for an encrypted input");
 
     list_command->callback([list_options, &exit_code]() {
         exit_code = process_sign_list(*list_options);
@@ -507,6 +507,7 @@ void register_sign(CLI::App& app, int& exit_code) {
     verify_command->add_flag("--allow-weak", verify_options->allow_weak_algorithms,
         "Allow weak digest algorithms (MD5, SHA-1, RSA < 2048)");
     verify_command->add_flag("--json", verify_options->json_output, "Output results as JSON");
+    verify_command->add_option("--password", verify_options->password, "Password for an encrypted input");
 
     verify_command->callback([verify_options, &exit_code]() {
         exit_code = process_sign_verify(*verify_options);

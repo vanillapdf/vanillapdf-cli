@@ -11,9 +11,9 @@ namespace vanillapdf {
 namespace cli {
 namespace signature {
 
-SignatureVerifier::SignatureVerifier(const std::string& input_path, DocumentGuard document,
-    TrustedCertificateStoreGuard certificate_store, SignatureVerificationSettingsGuard settings)
-    : m_input_path(input_path), m_document(std::move(document)), m_certificate_store(std::move(certificate_store)),
+SignatureVerifier::SignatureVerifier(InputDocument document, TrustedCertificateStoreGuard certificate_store,
+    SignatureVerificationSettingsGuard settings)
+    : m_document(std::move(document)), m_certificate_store(std::move(certificate_store)),
     m_settings(std::move(settings)) {
 }
 
@@ -31,8 +31,8 @@ VerifiedSignature SignatureVerifier::Verify(DigitalSignatureHandle* signature) c
 
 VerifiedSignature SignatureVerifier::VerifyOrThrow(DigitalSignatureHandle* signature) const {
     SignatureVerificationResultGuard verification;
-    THROW_IF_NOT_SUCCESS(DigitalSignatureExtensions_Verify(signature, m_document, m_certificate_store, m_settings,
-        verification.out()), "Failed to verify signature");
+    THROW_IF_NOT_SUCCESS(DigitalSignatureExtensions_Verify(signature, m_document.GetDocument(), m_certificate_store,
+        m_settings, verification.out()), "Failed to verify signature");
 
     VerifiedSignature result;
     result.status = ReadStatus(verification);
@@ -77,7 +77,7 @@ SignatureCoverage SignatureVerifier::ReadCoverage(DigitalSignatureHandle* signat
 
 std::int64_t SignatureVerifier::GetFileSize() const {
     std::error_code error;
-    auto file_size = std::filesystem::file_size(m_input_path, error);
+    auto file_size = std::filesystem::file_size(m_document.GetPath(), error);
     if (error) {
         throw PdfException(VANILLAPDF_ERROR_GENERAL, "Failed to get the size of the file");
     }
@@ -87,7 +87,8 @@ std::int64_t SignatureVerifier::GetFileSize() const {
 
 std::string SignatureVerifier::ReadFile(const SignedRange& range) const {
     InputStreamGuard stream;
-    THROW_IF_NOT_SUCCESS(InputStream_CreateFromFile(m_input_path.c_str(), stream.out()), "Failed to open file");
+    THROW_IF_NOT_SUCCESS(InputStream_CreateFromFile(m_document.GetPath().c_str(), stream.out()),
+        "Failed to open file");
     THROW_IF_NOT_SUCCESS(InputStream_SetInputPosition(stream, range.offset), "Failed to find the signature");
 
     BufferGuard buffer;
