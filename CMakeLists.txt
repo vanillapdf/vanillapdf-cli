@@ -100,8 +100,6 @@ add_executable(vanillapdf-cli
     src/utils/error.h
     src/utils/error.cpp
     src/utils/handle_guard.h
-    src/utils/json.h
-    src/utils/json.cpp
     src/utils/json_utils.h
     src/utils/json_utils.cpp
     src/utils/math_utils.h
