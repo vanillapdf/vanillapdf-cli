@@ -5,11 +5,12 @@
 #include "utils/encoding.h"
 #include "utils/error.h"
 #include "utils/handle_guard.h"
-#include "utils/json.h"
+#include "utils/json_utils.h"
 #include "utils/output_path.h"
 
 #include <CLI/CLI.hpp>
 #include <fmt/format.h>
+#include <nlohmann/json.hpp>
 
 #include <fstream>
 #include <iostream>
@@ -266,14 +267,6 @@ std::optional<std::string> get_signing_time(DigitalSignatureHandle* signature) {
     return signing_time;
 }
 
-void print_optional_json(const std::optional<std::string>& value) {
-    if (value.has_value()) {
-        std::cout << json_escape(value.value());
-    } else {
-        std::cout << "null";
-    }
-}
-
 void print_list_text(const std::string& file, const std::vector<SignatureListEntry>& entries) {
     std::cout << "File: " << file << "\n";
 
@@ -299,34 +292,26 @@ void print_list_text(const std::string& file, const std::vector<SignatureListEnt
 }
 
 void print_list_json(const std::string& file, const std::vector<SignatureListEntry>& entries) {
-    std::cout << "{\n";
-    std::cout << "  \"file\": " << json_escape(file) << ",\n";
-    std::cout << "  \"signatures\": [";
-
-    for (size_t i = 0; i < entries.size(); i++) {
-        const auto& entry = entries[i];
-        if (i > 0) {
-            std::cout << ",";
+    // Stays an array when there are no signatures
+    auto signatures = nlohmann::ordered_json::array();
+    for (const auto& entry : entries) {
+        nlohmann::ordered_json signature;
+        signature["index"] = entry.index;
+        for (int i = 0; i < SIGNATURE_FIELD_COUNT; i++) {
+            signature[SIGNATURE_FIELDS[i].key] = JSONUtils::FromOptional(entry.values[i]);
         }
 
-        std::cout << "\n    {\n";
-        std::cout << "      \"index\": " << entry.index;
-
-        for (int field_index = 0; field_index < SIGNATURE_FIELD_COUNT; field_index++) {
-            std::cout << ",\n      " << json_escape(SIGNATURE_FIELDS[field_index].key) << ": ";
-            print_optional_json(entry.values[field_index]);
-        }
-
-        std::cout << ",\n      \"signing_time\": ";
-        print_optional_json(entry.signing_time);
-
-        std::cout << ",\n      \"error\": ";
-        print_optional_json(entry.error);
-
-        std::cout << "\n    }";
+        signature["signing_time"] = JSONUtils::FromOptional(entry.signing_time);
+        signature["error"] = JSONUtils::FromOptional(entry.error);
+        signatures.push_back(signature);
     }
 
-    std::cout << "\n  ]\n}\n";
+    nlohmann::ordered_json result;
+    result["file"] = file;
+    result["signatures"] = signatures;
+
+    auto output = JSONUtils::Format(result);
+    std::cout << output << "\n";
 }
 
 // Read the fields of one signature field into entry. A malformed signature is

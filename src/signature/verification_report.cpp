@@ -1,6 +1,8 @@
 #include "signature/verification_report.h"
-#include "utils/json.h"
+#include "utils/json_utils.h"
 #include "utils/unicode_utils.h"
+
+#include <nlohmann/json.hpp>
 
 #include <sstream>
 
@@ -53,22 +55,20 @@ void VerificationReport::WriteText(std::ostream& output) const {
 }
 
 void VerificationReport::WriteJSON(std::ostream& output) const {
-    auto escaped_file = json_escape(m_file);
-    auto is_changed = IsChangedAfterSigning();
-
-    output << "{\n";
-    output << "  \"file\": " << escaped_file << ",\n";
-    output << "  \"changed_after_signing\": " << FormatFlagJSON(is_changed) << ",\n";
-    output << "  \"signatures\": [";
-
-    const char* separator = "\n";
+    // Stays an array when there are no signatures
+    auto signatures = nlohmann::ordered_json::array();
     for (const auto& signature : m_signatures) {
-        output << separator;
-        WriteSignatureJSON(output, signature);
-        separator = ",\n";
+        auto signature_json = CreateSignatureJSON(signature);
+        signatures.push_back(signature_json);
     }
 
-    output << "\n  ]\n}\n";
+    nlohmann::ordered_json result;
+    result["file"] = m_file;
+    result["changed_after_signing"] = IsChangedAfterSigning();
+    result["signatures"] = signatures;
+
+    auto formatted = JSONUtils::Format(result);
+    output << formatted << "\n";
 }
 
 void VerificationReport::WriteWarnings(std::ostream& output) const {
@@ -102,26 +102,32 @@ void VerificationReport::WriteSignatureText(std::ostream& output, const Verified
     }
 }
 
-void VerificationReport::WriteSignatureJSON(std::ostream& output, const VerifiedSignature& signature) {
-    output << "    {\n";
-    output << "      \"index\": " << signature.index << ",\n";
-    output << "      \"status\": \"" << GetStatusName(signature.status) << "\",\n";
+nlohmann::ordered_json VerificationReport::CreateSignatureJSON(const VerifiedSignature& signature) {
+    nlohmann::ordered_json result;
+    result["index"] = signature.index;
+    result["status"] = GetStatusName(signature.status);
+    result["message"] = nullptr;
+    result["signature_valid"] = signature.is_signature_valid;
+    result["document_intact"] = signature.is_document_intact;
+    result["coverage"] = nullptr;
+    result["covers_whole_document"] = nullptr;
+    result["certificate_trusted"] = signature.is_certificate_trusted;
+    result["signer"] = nullptr;
+
     if (!signature.message.empty()) {
-        auto escaped_message = json_escape(signature.message);
-        output << "      \"message\": " << escaped_message << ",\n";
+        result["message"] = signature.message;
     }
 
-    output << "      \"signature_valid\": " << FormatFlagJSON(signature.is_signature_valid) << ",\n";
-    output << "      \"document_intact\": " << FormatFlagJSON(signature.is_document_intact) << ",\n";
-    output << "      \"coverage\": " << GetCoverageJSON(signature.coverage) << ",\n";
-    output << "      \"covers_whole_document\": " << FormatCoverageJSON(signature.coverage) << ",\n";
-    output << "      \"certificate_trusted\": " << FormatFlagJSON(signature.is_certificate_trusted);
+    if (signature.coverage != SignatureCoverage::Undefined) {
+        result["coverage"] = GetCoverageName(signature.coverage);
+        result["covers_whole_document"] = (signature.coverage == SignatureCoverage::WholeDocument);
+    }
+
     if (!signature.signer.empty()) {
-        auto escaped_signer = json_escape(signature.signer);
-        output << ",\n      \"signer\": " << escaped_signer;
+        result["signer"] = signature.signer;
     }
 
-    output << "\n    }";
+    return result;
 }
 
 const char* VerificationReport::GetStatusName(VerificationStatus status) {
@@ -140,12 +146,12 @@ const char* VerificationReport::GetStatusName(VerificationStatus status) {
     }
 }
 
-const char* VerificationReport::GetCoverageJSON(SignatureCoverage coverage) {
+const char* VerificationReport::GetCoverageName(SignatureCoverage coverage) {
     switch (coverage) {
-        case SignatureCoverage::WholeDocument:   return "\"whole_document\"";
-        case SignatureCoverage::EarlierRevision: return "\"earlier_revision\"";
-        case SignatureCoverage::Partial:         return "\"partial\"";
-        default:                                 return "null";
+        case SignatureCoverage::WholeDocument:   return "whole_document";
+        case SignatureCoverage::EarlierRevision: return "earlier_revision";
+        case SignatureCoverage::Partial:         return "partial";
+        default:                                 return "undefined";
     }
 }
 
@@ -169,24 +175,12 @@ const char* VerificationReport::FormatFlagText(bool value) {
     return value ? "yes" : "no";
 }
 
-const char* VerificationReport::FormatFlagJSON(bool value) {
-    return value ? "true" : "false";
-}
-
 const char* VerificationReport::FormatCoverageText(SignatureCoverage coverage) {
     if (coverage == SignatureCoverage::Undefined) {
         return "unknown";
     }
 
     return FormatFlagText(coverage == SignatureCoverage::WholeDocument);
-}
-
-const char* VerificationReport::FormatCoverageJSON(SignatureCoverage coverage) {
-    if (coverage == SignatureCoverage::Undefined) {
-        return "null";
-    }
-
-    return FormatFlagJSON(coverage == SignatureCoverage::WholeDocument);
 }
 
 } // signature

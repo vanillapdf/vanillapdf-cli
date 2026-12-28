@@ -175,6 +175,7 @@ vanillapdf-cli sign verify contract-signed.pdf \
     {
       "index": 1,
       "status": "CertificateUntrusted",
+      "message": "Certificate validation failed: self-signed certificate",
       "signature_valid": true,
       "document_intact": true,
       "coverage": "whole_document",
@@ -185,6 +186,8 @@ vanillapdf-cli sign verify contract-signed.pdf \
   ]
 }
 ```
+
+`message` and `signer` are `null` when they are not known.
 
 ### Changes after signing
 
