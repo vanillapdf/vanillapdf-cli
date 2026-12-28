@@ -5,6 +5,7 @@
 - CMake 3.20+
 - A C++17 compiler (MSVC 2019+, GCC 10+, Clang 12+)
 - Git
+- Python 3, only to run the tests
 
 All other dependencies (vanillapdf, CLI11, and vanillapdf's transitive dependencies) are handled automatically.
 
@@ -44,6 +45,7 @@ cmake --preset vcpkg       # VCPKG_ROOT must be set
 | `VANILLAPDF_CLI_EXTERNAL_VANILLAPDF` | `OFF` | Use system-installed vanillapdf |
 | `VANILLAPDF_CLI_EXTERNAL_CLI11` | `OFF` | Use system-installed CLI11 |
 | `VANILLAPDF_CLI_EXTERNAL_FMT` | `OFF` | Use system-installed fmt |
+| `VANILLAPDF_CLI_EXTERNAL_NLOHMANN_JSON` | `OFF` | Use system-installed nlohmann-json |
 | `VANILLAPDF_GIT_TAG` | pinned release (see `cmake/vanillapdf.cmake`) | vanillapdf branch / tag for FetchContent |
 | `VANILLAPDF_CLI_ENABLE_TESTS` | `OFF` | Build unit and integration tests |
 

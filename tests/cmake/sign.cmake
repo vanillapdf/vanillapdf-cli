@@ -91,3 +91,113 @@ add_test(NAME cli_sign_list_unicode
 set_tests_properties(cli_sign_list_unicode PROPERTIES
     FIXTURES_REQUIRED SIGNED_UNICODE
     PASS_REGULAR_EXPRESSION "Name: José.*Reason: 日本語.*Location: Köln")
+
+# A document without a form has no signatures, which is not an error
+add_test(NAME cli_sign_verify_unsigned COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/minimal.pdf")
+add_test(NAME cli_sign_list_unsigned COMMAND vanillapdf-cli sign list "${CLI_FIXTURES}/minimal.pdf")
+
+# The certificate of the test key is not trusted
+add_test(NAME cli_sign_verify_untrusted
+    COMMAND vanillapdf-cli sign verify "${CMAKE_BINARY_DIR}/test_sign_list.pdf" --no-system-certs)
+set_tests_properties(cli_sign_verify_untrusted PROPERTIES
+    FIXTURES_REQUIRED SIGNED_FOR_LIST WILL_FAIL TRUE)
+
+# A file that was just signed
+add_test(NAME cli_sign_verify_new_signature
+    COMMAND vanillapdf-cli sign verify "${CMAKE_BINARY_DIR}/test_sign_list.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_new_signature PROPERTIES FIXTURES_REQUIRED SIGNED_FOR_LIST)
+
+# Files written by scripts/make_sign_fixtures.py. CTest does not check the exit code when it
+# matches the output, so there is a test for each.
+
+add_test(NAME cli_sign_verify_signed
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/signed.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_signed PROPERTIES
+    PASS_REGULAR_EXPRESSION "Covers whole document: yes")
+add_test(NAME cli_sign_verify_signed_exit_code
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/signed.pdf"
+            --no-system-certs --skip-cert-validation)
+
+add_test(NAME cli_sign_verify_added_later
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/added_later.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_added_later PROPERTIES
+    PASS_REGULAR_EXPRESSION "the document was changed after the last signature")
+add_test(NAME cli_sign_verify_added_later_exit_code
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/added_later.pdf"
+            --no-system-certs --skip-cert-validation)
+
+add_test(NAME cli_sign_verify_changed_content
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/changed_content.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_changed_content PROPERTIES
+    PASS_REGULAR_EXPRESSION "Document intact: no")
+add_test(NAME cli_sign_verify_changed_content_exit_code
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/changed_content.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_changed_content_exit_code PROPERTIES WILL_FAIL TRUE)
+
+add_test(NAME cli_sign_verify_invalid_range
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/invalid_range.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_invalid_range PROPERTIES
+    PASS_REGULAR_EXPRESSION "Status: MalformedSignature")
+add_test(NAME cli_sign_verify_invalid_range_exit_code
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/invalid_range.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_invalid_range_exit_code PROPERTIES WILL_FAIL TRUE)
+
+# The signature field is below another field. The signature is not valid, as moving the field changed
+# the file. If it was not found, the command would succeed.
+add_test(NAME cli_sign_verify_nested
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/nested.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_nested PROPERTIES
+    PASS_REGULAR_EXPRESSION "Signature valid: no")
+add_test(NAME cli_sign_verify_nested_exit_code
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/nested.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_nested_exit_code PROPERTIES WILL_FAIL TRUE)
+
+# The parent field is also its own child
+add_test(NAME cli_sign_verify_nested_loop
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/nested_loop.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_nested_loop PROPERTIES
+    PASS_REGULAR_EXPRESSION "Signature valid: no")
+add_test(NAME cli_sign_verify_nested_loop_exit_code
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/nested_loop.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_nested_loop_exit_code PROPERTIES WILL_FAIL TRUE)
+
+add_test(NAME cli_sign_list_nested COMMAND vanillapdf-cli sign list "${CLI_FIXTURES}/sign/nested.pdf")
+set_tests_properties(cli_sign_list_nested PROPERTIES PASS_REGULAR_EXPRESSION "Signatures: 1")
+
+# A second signature keeps the first one valid
+add_test(NAME cli_sign_add_second
+    COMMAND vanillapdf-cli sign add "${CMAKE_BINARY_DIR}/test_sign_list.pdf"
+            -o "${CMAKE_BINARY_DIR}/test_sign_second.pdf" -k "${SIGN_TEST_KEY}")
+set_tests_properties(cli_sign_add_second PROPERTIES
+    FIXTURES_REQUIRED SIGNED_FOR_LIST FIXTURES_SETUP SIGNED_TWICE)
+
+add_test(NAME cli_sign_list_second COMMAND vanillapdf-cli sign list "${CMAKE_BINARY_DIR}/test_sign_second.pdf")
+set_tests_properties(cli_sign_list_second PROPERTIES
+    FIXTURES_REQUIRED SIGNED_TWICE PASS_REGULAR_EXPRESSION "Signatures: 2")
+
+add_test(NAME cli_sign_verify_second
+    COMMAND vanillapdf-cli sign verify "${CMAKE_BINARY_DIR}/test_sign_second.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_second PROPERTIES FIXTURES_REQUIRED SIGNED_TWICE)
+
+# Control characters must not reach the terminal
+string(ASCII 27 ESCAPE_CHARACTER)
+add_test(NAME cli_sign_add_control
+    COMMAND vanillapdf-cli sign add "${CLI_FIXTURES}/minimal.pdf"
+            -o "${CMAKE_BINARY_DIR}/test_sign_control.pdf" -k "${SIGN_TEST_KEY}" --name "A${ESCAPE_CHARACTER}B")
+set_tests_properties(cli_sign_add_control PROPERTIES FIXTURES_SETUP SIGNED_CONTROL)
+
+add_test(NAME cli_sign_list_control COMMAND vanillapdf-cli sign list "${CMAKE_BINARY_DIR}/test_sign_control.pdf")
+set_tests_properties(cli_sign_list_control PROPERTIES
+    FIXTURES_REQUIRED SIGNED_CONTROL PASS_REGULAR_EXPRESSION "Name: A.x1BB")

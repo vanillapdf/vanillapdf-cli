@@ -36,7 +36,8 @@ vanillapdf-cli rotate duplex.pdf -o fixed.pdf -a 180 -p even
 ```
 
 ```{note}
-Rotation is **cumulative** with any existing page rotation stored in the PDF.
+Rotation is **cumulative** with any existing page rotation stored in the PDF,
+also if the page inherits it from the page tree.
 A page already rotated 90° that receives another 90° rotation will end up at 180°.
 ```
 

@@ -109,6 +109,28 @@ TEST(DuplicateGlyphs, KeepsDoubleLetters) {
 }
 
 // Without widths every glyph of a string is at the same place
+// The copy can be farther away than for small text, wherever on the page it is
+TEST(DuplicateGlyphs, RemovesShadowsOfLargeText) {
+    for (double size : {12.0, 20.0, 36.0, 72.0, 500.0, 3000.0}) {
+        for (double x = 0; x < 10; x += 0.5) {
+            TextGlyph glyph;
+            glyph.text = U"T";
+            glyph.x = x;
+            glyph.y = 100;
+            glyph.font_size = size;
+            glyph.advance_x = size * 0.6;
+
+            auto copy = glyph;
+            copy.x += size * 0.09;
+            copy.y += size * 0.09;
+            EXPECT_EQ(DuplicateGlyphFilter::Filter({glyph, copy}).size(), 1u) << size << " at " << x;
+
+            copy.x = x + size * 0.11;
+            EXPECT_EQ(DuplicateGlyphFilter::Filter({glyph, copy}).size(), 2u) << size << " at " << x;
+        }
+    }
+}
+
 TEST(DuplicateGlyphs, KeepsGlyphsWithoutWidth) {
     auto glyphs = write(U"ll", 0, 20);
     for (auto& glyph : glyphs) {

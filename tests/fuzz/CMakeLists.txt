@@ -17,8 +17,8 @@ else()
     message(FATAL_ERROR "Fuzz tests require Clang or Visual Studio (found ${CMAKE_CXX_COMPILER_ID})")
 endif()
 
-# The instrumented parsers, shared by all targets. The writers are left out, as they need
-# fmt, which is not built with AddressSanitizer.
+# The instrumented parsers, shared by all targets. The writers are left out, as these
+# targets do not use them.
 set(FUZZ_SOURCES ${TEXT_PARSER_SOURCES})
 list(FILTER FUZZ_SOURCES EXCLUDE REGEX "/output/|/json")
 add_library(fuzz_parsers STATIC ${FUZZ_SOURCES})
@@ -54,7 +54,8 @@ if(NOT MSVC)
     add_library(fuzz_extraction STATIC ${DOCUMENT_SOURCES})
     target_include_directories(fuzz_extraction PUBLIC ${CMAKE_SOURCE_DIR}/src)
     target_compile_options(fuzz_extraction PUBLIC ${FUZZ_COMPILE_OPTIONS})
-    target_link_libraries(fuzz_extraction PUBLIC vanillapdf::vanillapdf fmt::fmt)
+    target_link_libraries(fuzz_extraction PUBLIC vanillapdf::vanillapdf fmt::fmt
+        nlohmann_json::nlohmann_json)
 
     foreach(name fuzz_page_content fuzz_document)
         add_executable(${name} ${name}.cpp)

@@ -18,6 +18,12 @@ std::string to_string_utf8(StringObjectHandle* string_object) {
     size_type raw_size = 0;
     THROW_IF_NOT_SUCCESS(Buffer_GetData(buffer, &raw_data, &raw_size), "Failed to read string data");
 
+    // Buffer_GetData gives a null pointer for an empty string, which TextStringEncoding_Detect rejects
+    // See also: https://github.com/vanillapdf/vanillapdf/issues/814
+    if (raw_size == 0) {
+        return std::string();
+    }
+
     TextStringEncodingType encoding = TextStringEncodingType_Undefined;
     THROW_IF_NOT_SUCCESS(TextStringEncoding_Detect(raw_data, raw_size, &encoding), "Failed to detect string encoding");
 

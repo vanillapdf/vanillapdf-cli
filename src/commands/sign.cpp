@@ -1,12 +1,18 @@
 #include "commands/commands.h"
+#include "signature/signature_field_finder.h"
+#include "signature/signature_verifier.h"
+#include "signature/verification_report.h"
 #include "utils/encoding.h"
 #include "utils/error.h"
 #include "utils/handle_guard.h"
-#include "utils/json.h"
+#include "utils/json_utils.h"
+#include "utils/output_path.h"
 #include "utils/text_string_encoder.h"
+#include "utils/unicode_utils.h"
 
 #include <CLI/CLI.hpp>
 #include <fmt/format.h>
+#include <nlohmann/json.hpp>
 
 #include <fstream>
 #include <iostream>
@@ -14,6 +20,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace vanillapdf {
@@ -72,16 +79,6 @@ struct SignatureListEntry {
     std::optional<std::string> values[SIGNATURE_FIELD_COUNT];
     std::optional<std::string> signing_time;
     std::optional<std::string> error;  // set when this signature could not be read
-};
-
-struct SignatureVerifyEntry {
-    int index = 0;
-    SignatureVerificationStatusType status = SignatureStatus_Undefined;
-    std::string message;
-    bool signature_valid = false;
-    bool document_intact = false;
-    bool certificate_trusted = false;
-    std::string signer;
 };
 
 MessageDigestAlgorithmType parse_digest(const std::string& name) {
@@ -159,6 +156,8 @@ std::string buffer_to_string(BufferHandle* buffer) {
 }
 
 int process_sign_add(const SignAddOptions& options) {
+    check_output_path(options.output, {options.input, options.key_file});
+
     DocumentGuard document;
     THROW_IF_NOT_SUCCESS(Document_Open(options.input.c_str(), document.out()), "Failed to open document");
 
@@ -270,27 +269,21 @@ std::optional<std::string> get_signing_time(DigitalSignatureHandle* signature) {
     return signing_time;
 }
 
-void print_optional_json(const std::optional<std::string>& value) {
-    if (value.has_value()) {
-        std::cout << json_escape(value.value());
-    } else {
-        std::cout << "null";
-    }
-}
-
 void print_list_text(const std::string& file, const std::vector<SignatureListEntry>& entries) {
     std::cout << "File: " << file << "\n";
 
     for (const auto& entry : entries) {
         std::cout << "Signature #" << entry.index << ":\n";
         if (entry.error.has_value()) {
-            std::cout << "    <error: " << entry.error.value() << ">\n";
+            auto escaped_error = UnicodeUtils::EscapeControlCharacters(entry.error.value());
+            std::cout << "    <error: " << escaped_error << ">\n";
             continue;
         }
 
         for (int i = 0; i < SIGNATURE_FIELD_COUNT; i++) {
             if (entry.values[i].has_value()) {
-                std::cout << "    " << SIGNATURE_FIELDS[i].label << ": " << entry.values[i].value() << "\n";
+                auto escaped_value = UnicodeUtils::EscapeControlCharacters(entry.values[i].value());
+                std::cout << "    " << SIGNATURE_FIELDS[i].label << ": " << escaped_value << "\n";
             }
         }
 
@@ -303,51 +296,34 @@ void print_list_text(const std::string& file, const std::vector<SignatureListEnt
 }
 
 void print_list_json(const std::string& file, const std::vector<SignatureListEntry>& entries) {
-    std::cout << "{\n";
-    std::cout << "  \"file\": " << json_escape(file) << ",\n";
-    std::cout << "  \"signatures\": [";
-
-    for (size_t i = 0; i < entries.size(); i++) {
-        const auto& entry = entries[i];
-        if (i > 0) {
-            std::cout << ",";
+    // Stays an array when there are no signatures
+    auto signatures = nlohmann::ordered_json::array();
+    for (const auto& entry : entries) {
+        nlohmann::ordered_json signature;
+        signature["index"] = entry.index;
+        for (int i = 0; i < SIGNATURE_FIELD_COUNT; i++) {
+            signature[SIGNATURE_FIELDS[i].key] = JSONUtils::FromOptional(entry.values[i]);
         }
 
-        std::cout << "\n    {\n";
-        std::cout << "      \"index\": " << entry.index;
-
-        for (int field_index = 0; field_index < SIGNATURE_FIELD_COUNT; field_index++) {
-            std::cout << ",\n      " << json_escape(SIGNATURE_FIELDS[field_index].key) << ": ";
-            print_optional_json(entry.values[field_index]);
-        }
-
-        std::cout << ",\n      \"signing_time\": ";
-        print_optional_json(entry.signing_time);
-
-        std::cout << ",\n      \"error\": ";
-        print_optional_json(entry.error);
-
-        std::cout << "\n    }";
+        signature["signing_time"] = JSONUtils::FromOptional(entry.signing_time);
+        signature["error"] = JSONUtils::FromOptional(entry.error);
+        signatures.push_back(signature);
     }
 
-    std::cout << "\n  ]\n}\n";
+    nlohmann::ordered_json result;
+    result["file"] = file;
+    result["signatures"] = signatures;
+
+    auto output = JSONUtils::Format(result);
+    std::cout << output << "\n";
 }
 
-// Read the fields of one signature field into entry. Returns false for an
-// unsigned signature field (no value), which is not listed. A malformed
-// signature is recorded in entry.error rather than aborting the whole listing.
-bool read_signature_entry(FieldHandle* field, SignatureListEntry& entry) {
+// Read the fields of one signature field into entry. A malformed signature is
+// recorded in entry.error rather than aborting the whole listing.
+void read_signature_entry(SignatureFieldHandle* signature_field, SignatureListEntry& entry) {
     try {
-        SignatureFieldGuard signature_field;
-        THROW_IF_NOT_SUCCESS(SignatureField_FromField(field, signature_field.out()), "Failed to convert to signature field");
-
         DigitalSignatureGuard signature;
-        error_type signature_result = SignatureField_GetValue(signature_field, signature.out());
-        if (signature_result == VANILLAPDF_ERROR_OPTIONAL_ENTRY_MISSING) {
-            return false;
-        }
-
-        THROW_IF_NOT_SUCCESS(signature_result, "Failed to get signature value");
+        THROW_IF_NOT_SUCCESS(SignatureField_GetValue(signature_field, signature.out()), "Failed to get signature value");
 
         for (int i = 0; i < SIGNATURE_FIELD_COUNT; i++) {
             entry.values[i] = get_signature_field(signature, SIGNATURE_FIELDS[i]);
@@ -357,51 +333,22 @@ bool read_signature_entry(FieldHandle* field, SignatureListEntry& entry) {
     } catch (const PdfException& ex) {
         entry.error = ex.what();
     }
-
-    return true;
 }
 
 int process_sign_list(const SignListOptions& options) {
     DocumentGuard document;
     THROW_IF_NOT_SUCCESS(Document_Open(options.input.c_str(), document.out()), "Failed to open document");
 
-    CatalogGuard catalog;
-    THROW_IF_NOT_SUCCESS(Document_GetCatalog(document, catalog.out()), "Failed to get catalog");
-
     std::vector<SignatureListEntry> entries;
+    signature::SignatureFieldFinder finder;
+    auto signature_fields = finder.FindSignedFields(document);
+    int signature_index = 0;
 
-    InteractiveFormGuard interactive_form;
-    error_type form_result = Catalog_GetAcroForm(catalog, interactive_form.out());
-    if (form_result != VANILLAPDF_ERROR_OPTIONAL_ENTRY_MISSING) {
-        THROW_IF_NOT_SUCCESS(form_result, "Failed to get interactive form");
-
-        FieldCollectionGuard fields;
-        THROW_IF_NOT_SUCCESS(InteractiveForm_GetFields(interactive_form, fields.out()), "Failed to get fields");
-
-        size_type field_count = 0;
-        THROW_IF_NOT_SUCCESS(FieldCollection_GetSize(fields, &field_count), "Failed to get field count");
-
-        int signature_index = 0;
-        for (size_type i = 0; i < field_count; i++) {
-            FieldGuard field;
-            THROW_IF_NOT_SUCCESS(FieldCollection_At(fields, i, field.out()), "Failed to get field");
-
-            FieldType field_type = FieldType_Undefined;
-            THROW_IF_NOT_SUCCESS(Field_GetType(field, &field_type), "Failed to get field type");
-
-            if (field_type != FieldType_Signature) {
-                continue;
-            }
-
-            SignatureListEntry entry;
-            bool is_signed = read_signature_entry(field, entry);
-            if (!is_signed) {
-                continue;
-            }
-
-            entry.index = ++signature_index;
-            entries.push_back(entry);
-        }
+    for (const auto& signature_field : signature_fields) {
+        SignatureListEntry entry;
+        read_signature_entry(signature_field, entry);
+        entry.index = ++signature_index;
+        entries.push_back(entry);
     }
 
     if (options.json_output) {
@@ -413,228 +360,29 @@ int process_sign_list(const SignListOptions& options) {
     return VANILLAPDF_CLI_ERROR_SUCCESS;
 }
 
-const char* verification_status_name(SignatureVerificationStatusType status) {
-    switch (status) {
-        case SignatureStatus_Valid:                  return "Valid";
-        case SignatureStatus_Invalid:                return "Invalid";
-        case SignatureStatus_CertificateExpired:     return "CertificateExpired";
-        case SignatureStatus_CertificateNotYetValid: return "CertificateNotYetValid";
-        case SignatureStatus_CertificateRevoked:     return "CertificateRevoked";
-        case SignatureStatus_CertificateUntrusted:   return "CertificateUntrusted";
-        case SignatureStatus_DocumentModified:       return "DocumentModified";
-        case SignatureStatus_WeakAlgorithm:          return "WeakAlgorithm";
-        case SignatureStatus_MissingCertificate:     return "MissingCertificate";
-        case SignatureStatus_Unknown:                return "Unknown";
-        default:                                     return "Undefined";
-    }
-}
-
-// Read the bytes covered by the signature's /ByteRange from the PDF file
-std::vector<char> read_signed_bytes(const std::string& input_path, DigitalSignatureHandle* signature) {
-    ByteRangeCollectionGuard byte_ranges;
-    THROW_IF_NOT_SUCCESS(DigitalSignature_GetByteRange(signature, byte_ranges.out()), "Failed to get byte range");
-
-    size_type range_count = 0;
-    THROW_IF_NOT_SUCCESS(ByteRangeCollection_GetSize(byte_ranges, &range_count), "Failed to get range count");
-
-    std::ifstream pdf_file(input_path, std::ios::binary);
-    if (!pdf_file) {
-        throw PdfException(VANILLAPDF_ERROR_GENERAL, "Failed to open file for byte range extraction");
-    }
-
-    std::vector<char> signed_bytes;
-
-    for (size_type i = 0; i < range_count; i++) {
-        ByteRangeGuard byte_range;
-        THROW_IF_NOT_SUCCESS(ByteRangeCollection_GetValue(byte_ranges, i, byte_range.out()),
-            "Failed to get byte range entry");
-
-        IntegerObjectGuard offset_object;
-        IntegerObjectGuard length_object;
-        THROW_IF_NOT_SUCCESS(ByteRange_GetOffset(byte_range, offset_object.out()), "Failed to get range offset");
-        THROW_IF_NOT_SUCCESS(ByteRange_GetLength(byte_range, length_object.out()), "Failed to get range length");
-
-        bigint_type offset = 0;
-        bigint_type length = 0;
-        THROW_IF_NOT_SUCCESS(IntegerObject_GetIntegerValue(offset_object, &offset), "Failed to get offset value");
-        THROW_IF_NOT_SUCCESS(IntegerObject_GetIntegerValue(length_object, &length), "Failed to get length value");
-
-        auto offset_converted = static_cast<std::streamoff>(offset);
-        auto length_converted = static_cast<size_t>(length);
-
-        std::vector<char> chunk(length_converted);
-        pdf_file.seekg(offset_converted);
-        pdf_file.read(chunk.data(), static_cast<std::streamsize>(length_converted));
-        signed_bytes.insert(signed_bytes.end(), chunk.begin(), chunk.end());
-    }
-
-    return signed_bytes;
-}
-
-bool read_verification_flag(SignatureVerificationResultHandle* verification_result,
-    error_type (*getter)(SignatureVerificationResultHandle*, boolean_type*), const char* context) {
-    boolean_type flag_value = VANILLAPDF_RV_FALSE;
-    THROW_IF_NOT_SUCCESS(getter(verification_result, &flag_value), context);
-    return (flag_value != VANILLAPDF_RV_FALSE);
-}
-
-SignatureVerifyEntry verify_signature(const std::string& input_path, DigitalSignatureHandle* signature,
-    TrustedCertificateStoreHandle* certificate_store, SignatureVerificationSettingsHandle* settings) {
-    auto signed_bytes = read_signed_bytes(input_path, signature);
-
-    BufferGuard signed_data_buffer;
-    THROW_IF_NOT_SUCCESS(Buffer_CreateFromData(signed_bytes.data(), signed_bytes.size(), signed_data_buffer.out()),
-        "Failed to create signed data buffer");
-
-    HexadecimalStringObjectGuard signature_contents;
-    THROW_IF_NOT_SUCCESS(DigitalSignature_GetContents(signature, signature_contents.out()),
-        "Failed to get signature contents");
-
-    BufferGuard signature_buffer;
-    THROW_IF_NOT_SUCCESS(HexadecimalStringObject_GetValue(signature_contents, signature_buffer.out()),
-        "Failed to get signature bytes");
-
-    SignatureVerificationResultGuard verification_result;
-    THROW_IF_NOT_SUCCESS(SignatureVerifier_Verify(signed_data_buffer, signature_buffer, certificate_store, settings,
-        verification_result.out()), "Failed to verify signature");
-
-    SignatureVerifyEntry entry;
-    THROW_IF_NOT_SUCCESS(SignatureVerificationResult_GetStatus(verification_result, &entry.status),
-        "Failed to get verification status");
-
-    BufferGuard message_buffer;
-    error_type message_result = SignatureVerificationResult_GetMessage(verification_result, message_buffer.out());
-    if (message_result == VANILLAPDF_ERROR_SUCCESS) {
-        entry.message = buffer_to_string(message_buffer);
-    }
-
-    entry.signature_valid = read_verification_flag(verification_result,
-        SignatureVerificationResult_IsSignatureValid, "Failed to check signature validity");
-    entry.document_intact = read_verification_flag(verification_result,
-        SignatureVerificationResult_IsDocumentIntact, "Failed to check document integrity");
-    entry.certificate_trusted = read_verification_flag(verification_result,
-        SignatureVerificationResult_IsCertificateTrusted, "Failed to check certificate trust");
-
-    BufferGuard signer_buffer;
-    error_type signer_result = SignatureVerificationResult_GetSignerCommonName(verification_result,
-        signer_buffer.out());
-    if (signer_result == VANILLAPDF_ERROR_SUCCESS) {
-        entry.signer = buffer_to_string(signer_buffer);
-    }
-
-    return entry;
-}
-
-std::vector<SignatureVerifyEntry> collect_verify_entries(const std::string& input_path,
-    TrustedCertificateStoreHandle* certificate_store, SignatureVerificationSettingsHandle* settings) {
-    std::vector<SignatureVerifyEntry> entries;
+std::vector<signature::VerifiedSignature> verify_signatures(const std::string& input_path,
+    TrustedCertificateStoreGuard certificate_store, SignatureVerificationSettingsGuard settings) {
+    std::vector<signature::VerifiedSignature> entries;
 
     DocumentGuard document;
     THROW_IF_NOT_SUCCESS(Document_Open(input_path.c_str(), document.out()), "Failed to open document");
 
-    CatalogGuard catalog;
-    THROW_IF_NOT_SUCCESS(Document_GetCatalog(document, catalog.out()), "Failed to get catalog");
-
-    InteractiveFormGuard interactive_form;
-    error_type form_result = Catalog_GetAcroForm(catalog, interactive_form.out());
-    if (form_result == VANILLAPDF_ERROR_OPTIONAL_ENTRY_MISSING) {
-        return entries;
-    }
-
-    THROW_IF_NOT_SUCCESS(form_result, "Failed to get interactive form");
-
-    FieldCollectionGuard fields;
-    THROW_IF_NOT_SUCCESS(InteractiveForm_GetFields(interactive_form, fields.out()), "Failed to get fields");
-
-    size_type field_count = 0;
-    THROW_IF_NOT_SUCCESS(FieldCollection_GetSize(fields, &field_count), "Failed to get field count");
-
+    signature::SignatureFieldFinder finder;
+    auto signature_fields = finder.FindSignedFields(document);
+    signature::SignatureVerifier verifier(input_path, std::move(document), std::move(certificate_store),
+        std::move(settings));
     int signature_index = 0;
 
-    for (size_type i = 0; i < field_count; i++) {
-        FieldGuard field;
-        THROW_IF_NOT_SUCCESS(FieldCollection_At(fields, i, field.out()), "Failed to get field");
-
-        FieldType field_type = FieldType_Undefined;
-        THROW_IF_NOT_SUCCESS(Field_GetType(field, &field_type), "Failed to get field type");
-
-        if (field_type != FieldType_Signature) {
-            continue;
-        }
-
-        SignatureFieldGuard signature_field;
-        THROW_IF_NOT_SUCCESS(SignatureField_FromField(field, signature_field.out()), "Failed to convert to signature field");
-
+    for (const auto& signature_field : signature_fields) {
         DigitalSignatureGuard signature;
-        error_type signature_result = SignatureField_GetValue(signature_field, signature.out());
-        if (signature_result == VANILLAPDF_ERROR_OPTIONAL_ENTRY_MISSING) {
-            continue;
-        }
+        THROW_IF_NOT_SUCCESS(SignatureField_GetValue(signature_field, signature.out()), "Failed to get signature value");
 
-        THROW_IF_NOT_SUCCESS(signature_result, "Failed to get signature value");
-
-        auto entry = verify_signature(input_path, signature, certificate_store, settings);
+        auto entry = verifier.Verify(signature);
         entry.index = ++signature_index;
         entries.push_back(entry);
     }
 
     return entries;
-}
-
-void print_verify_text(const std::string& file, const std::vector<SignatureVerifyEntry>& entries) {
-    std::cout << "File: " << file << "\n";
-    if (entries.empty()) {
-        std::cout << "No signatures found\n";
-        return;
-    }
-
-    for (const auto& entry : entries) {
-        std::cout << "Signature #" << entry.index << ":\n";
-        std::cout << "  Status: " << verification_status_name(entry.status) << "\n";
-        if (!entry.message.empty()) {
-            std::cout << "  Message: " << entry.message << "\n";
-        }
-
-        std::cout << "  Signature valid: " << (entry.signature_valid ? "yes" : "no") << "\n";
-        std::cout << "  Document intact: " << (entry.document_intact ? "yes" : "no") << "\n";
-        std::cout << "  Certificate trusted: " << (entry.certificate_trusted ? "yes" : "no") << "\n";
-        if (!entry.signer.empty()) {
-            std::cout << "  Signer: " << entry.signer << "\n";
-        }
-    }
-}
-
-void print_verify_json(const std::string& file, const std::vector<SignatureVerifyEntry>& entries) {
-    std::cout << "{\n";
-    std::cout << "  \"file\": " << json_escape(file) << ",\n";
-    std::cout << "  \"signatures\": [";
-
-    for (size_t i = 0; i < entries.size(); i++) {
-        const auto& entry = entries[i];
-        if (i > 0) {
-            std::cout << ",";
-        }
-
-        auto status = verification_status_name(entry.status);
-
-        std::cout << "\n    {\n";
-        std::cout << "      \"index\": " << entry.index << ",\n";
-        std::cout << "      \"status\": " << json_escape(status) << ",\n";
-        if (!entry.message.empty()) {
-            std::cout << "      \"message\": " << json_escape(entry.message) << ",\n";
-        }
-
-        std::cout << "      \"signature_valid\": " << (entry.signature_valid ? "true" : "false") << ",\n";
-        std::cout << "      \"document_intact\": " << (entry.document_intact ? "true" : "false") << ",\n";
-        std::cout << "      \"certificate_trusted\": " << (entry.certificate_trusted ? "true" : "false");
-        if (!entry.signer.empty()) {
-            std::cout << ",\n      \"signer\": " << json_escape(entry.signer);
-        }
-
-        std::cout << "\n    }";
-    }
-
-    std::cout << "\n  ]\n}\n";
 }
 
 void add_trusted_certificate(TrustedCertificateStoreHandle* certificate_store, const std::string& certificate_path) {
@@ -686,15 +434,17 @@ int process_sign_verify(const SignVerifyOptions& options) {
             "Failed to set allow weak algorithms");
     }
 
-    auto entries = collect_verify_entries(options.input, certificate_store, settings);
+    auto signatures = verify_signatures(options.input, std::move(certificate_store), std::move(settings));
+    signature::VerificationReport report(options.input, signatures);
 
     if (options.json_output) {
-        print_verify_json(options.input, entries);
+        report.WriteJSON(std::cout);
     } else {
-        print_verify_text(options.input, entries);
+        report.WriteText(std::cout);
     }
 
-    return VANILLAPDF_CLI_ERROR_SUCCESS;
+    report.WriteWarnings(std::cerr);
+    return report.AreAllValid() ? VANILLAPDF_CLI_ERROR_SUCCESS : VANILLAPDF_CLI_ERROR_FAILURE;
 }
 
 } // namespace

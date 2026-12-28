@@ -31,7 +31,6 @@ Brief description of what this PR does and why.
 ## Documentation
 
 - [ ] README / `docs/` updated (if behavior changed)
-- [ ] CHANGELOG entry added
 
 ## Checklist
 

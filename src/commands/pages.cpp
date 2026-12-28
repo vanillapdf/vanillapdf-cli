@@ -1,6 +1,7 @@
 #include "commands/commands.h"
 #include "utils/error.h"
 #include "utils/handle_guard.h"
+#include "utils/output_path.h"
 #include "utils/page_range.h"
 
 #include <CLI/CLI.hpp>
@@ -37,6 +38,8 @@ void open_page_tree(const std::string& path, DocumentGuard& document, CatalogGua
 }
 
 int process_pages_delete(const PagesDeleteOptions& options) {
+    check_output_path(options.output, {options.input});
+
     DocumentGuard document;
     CatalogGuard catalog;
     PageTreeGuard page_tree;
@@ -71,6 +74,8 @@ int process_pages_delete(const PagesDeleteOptions& options) {
 }
 
 int process_pages_insert(const PagesInsertOptions& options) {
+    check_output_path(options.output, {options.input, options.from});
+
     DocumentGuard document;
     CatalogGuard catalog;
     PageTreeGuard page_tree;

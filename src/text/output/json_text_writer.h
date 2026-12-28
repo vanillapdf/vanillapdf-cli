@@ -4,6 +4,8 @@
 #include "text/layout/span_builder.h"
 #include "text/output/text_writer_base.h"
 
+#include <nlohmann/json_fwd.hpp>
+
 #include <vector>
 
 namespace vanillapdf {
@@ -29,10 +31,14 @@ protected:
 
 private:
     // Two decimals are far below what is visible, and keep the output readable
-    static std::string FormatCoordinate(double value);
+    static double RoundCoordinate(double value);
 
-    void WriteSpans(const std::vector<TextSpan>& spans);
-    void WriteSpan(const TextSpan& span);
+    static nlohmann::ordered_json CreateSpans(const std::vector<TextSpan>& spans);
+    static nlohmann::ordered_json CreateSpan(const TextSpan& span);
+
+    // On a single line, as a page can have thousands of coordinates. Pages are written one
+    // by one, so that a large document is not kept in memory.
+    void WriteObject(const nlohmann::ordered_json& page);
 };
 
 } // text

@@ -1,6 +1,7 @@
 #include "commands/commands.h"
 #include "utils/error.h"
 #include "utils/handle_guard.h"
+#include "utils/output_path.h"
 #include "utils/page_range.h"
 
 #include <CLI/CLI.hpp>
@@ -25,46 +26,18 @@ void rotate_page(PageTreeHandle* page_tree, size_type page_number, int angle) {
     PageObjectGuard page;
     THROW_IF_NOT_SUCCESS(PageTree_GetPage(page_tree, page_number, page.out()), "Failed to get page");
 
-    DictionaryObjectGuard page_dictionary;
-    THROW_IF_NOT_SUCCESS(PageObject_GetBaseObject(page, page_dictionary.out()), "Failed to get page dictionary");
+    // Includes a rotation that the page inherits
+    bigint_type current_rotation = 0;
+    THROW_IF_NOT_SUCCESS(PageObject_GetRotate(page, &current_rotation), "Failed to get page rotation");
 
-    NameObjectGuard rotate_name;
-    THROW_IF_NOT_SUCCESS(NameObject_CreateFromDecodedString("Rotate", rotate_name.out()),
-        "Failed to create Rotate name");
-
-    boolean_type rotate_found = VANILLAPDF_RV_FALSE;
-    ObjectGuard existing_rotate;
-    THROW_IF_NOT_SUCCESS(DictionaryObject_TryFind(page_dictionary, rotate_name, &rotate_found, existing_rotate.out()),
-        "Failed to search for Rotate entry");
-
-    int current_rotation = 0;
-    if (rotate_found == VANILLAPDF_RV_TRUE) {
-        IntegerObjectGuard existing_integer;
-        THROW_IF_NOT_SUCCESS(IntegerObject_FromObject(existing_rotate, existing_integer.out()),
-            "Failed to read Rotate value");
-
-        bigint_type existing_value = 0;
-        THROW_IF_NOT_SUCCESS(IntegerObject_GetIntegerValue(existing_integer, &existing_value),
-            "Failed to get integer value");
-        current_rotation = static_cast<int>(existing_value);
-    }
-
-    int new_rotation = (current_rotation + angle) % 360;
-    auto new_rotation_converted = static_cast<bigint_type>(new_rotation);
-
-    IntegerObjectGuard new_integer;
-    THROW_IF_NOT_SUCCESS(IntegerObject_Create(new_integer.out()), "Failed to create integer object");
-    THROW_IF_NOT_SUCCESS(IntegerObject_SetIntegerValue(new_integer, new_rotation_converted),
-        "Failed to set rotation value");
-
-    ObjectGuard new_rotate;
-    THROW_IF_NOT_SUCCESS(IntegerObject_ToObject(new_integer, new_rotate.out()), "Failed to convert to object");
-
-    THROW_IF_NOT_SUCCESS(DictionaryObject_Insert(page_dictionary, rotate_name, new_rotate, VANILLAPDF_RV_TRUE),
-        "Failed to set Rotate entry");
+    // The remainder first, as the sum could overflow
+    auto new_rotation = (current_rotation % 360 + angle) % 360;
+    THROW_IF_NOT_SUCCESS(PageObject_SetRotate(page, new_rotation), "Failed to set page rotation");
 }
 
 int process_rotate(const RotateOptions& options) {
+    check_output_path(options.output, {options.input});
+
     DocumentGuard document;
     THROW_IF_NOT_SUCCESS(Document_Open(options.input.c_str(), document.out()), "Failed to open document");
 

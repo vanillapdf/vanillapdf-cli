@@ -17,6 +17,10 @@ option(VANILLAPDF_CLI_EXTERNAL_CLI11 "Use CLI11 from the system or a package man
 #   Set to ON to use fmt from the system or a package manager.
 option(VANILLAPDF_CLI_EXTERNAL_FMT "Use fmt from the system or a package manager" OFF)
 
+# VANILLAPDF_CLI_EXTERNAL_NLOHMANN_JSON: When OFF (default), nlohmann-json is provided by vcpkg.
+#   Set to ON to use nlohmann-json from the system or a package manager.
+option(VANILLAPDF_CLI_EXTERNAL_NLOHMANN_JSON "Use nlohmann-json from the system or a package manager" OFF)
+
 # Off by default: a plain source/package build needs neither the tests nor
 # their GoogleTest dependency. CI and the dev presets turn it on. Declared
 # before vcpkg_init so GoogleTest is only requested from vcpkg when enabled.
@@ -59,6 +63,9 @@ find_package(CLI11 REQUIRED)
 # fmt
 find_package(fmt CONFIG REQUIRED)
 
+# nlohmann-json
+find_package(nlohmann_json CONFIG REQUIRED)
+
 # Executable
 add_executable(vanillapdf-cli
     src/main.cpp
@@ -74,18 +81,34 @@ add_executable(vanillapdf-cli
     src/commands/extract_text.cpp
     src/commands/sign.cpp
     src/commands/validate.cpp
+    src/signature/byte_range_utils.h
+    src/signature/byte_range_utils.cpp
+    src/signature/signature_coverage.h
+    src/signature/signature_coverage_utils.h
+    src/signature/signature_coverage_utils.cpp
+    src/signature/signature_field_finder.h
+    src/signature/signature_field_finder.cpp
+    src/signature/signature_verifier.h
+    src/signature/signature_verifier.cpp
+    src/signature/signed_range.h
+    src/signature/verification_report.h
+    src/signature/verification_report.cpp
+    src/signature/verification_status.h
+    src/signature/verified_signature.h
     src/utils/encoding.h
     src/utils/encoding.cpp
     src/utils/error.h
     src/utils/error.cpp
     src/utils/handle_guard.h
-    src/utils/json.h
-    src/utils/json.cpp
+    src/utils/json_utils.h
+    src/utils/json_utils.cpp
     src/utils/math_utils.h
     src/utils/number_utils.h
     src/utils/number_utils.cpp
     src/utils/object_utils.h
     src/utils/object_utils.cpp
+    src/utils/output_path.h
+    src/utils/output_path.cpp
     src/utils/page_range.h
     src/utils/page_range.cpp
     src/utils/text_string_encoder.h
@@ -214,7 +237,13 @@ target_link_libraries(vanillapdf-cli PRIVATE
     vanillapdf::vanillapdf
     CLI11::CLI11
     fmt::fmt
+    nlohmann_json::nlohmann_json
 )
+
+# GCC 8 (Rocky Linux 8) keeps std::filesystem in a separate library
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9)
+    target_link_libraries(vanillapdf-cli PRIVATE stdc++fs)
+endif()
 
 target_include_directories(vanillapdf-cli PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src

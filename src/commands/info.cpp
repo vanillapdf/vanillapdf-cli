@@ -2,9 +2,11 @@
 #include "utils/encoding.h"
 #include "utils/error.h"
 #include "utils/handle_guard.h"
-#include "utils/json.h"
+#include "utils/json_utils.h"
+#include "utils/unicode_utils.h"
 
 #include <CLI/CLI.hpp>
+#include <nlohmann/json.hpp>
 
 #include <iostream>
 #include <map>
@@ -50,7 +52,8 @@ void print_optional_field(DocumentInfoHandle* document_info, const InfoField& fi
 
     if (result == VANILLAPDF_ERROR_SUCCESS) {
         auto value = to_string_utf8(text);
-        std::cout << field.label << ": " << value << "\n";
+        auto escaped_value = UnicodeUtils::EscapeControlCharacters(value);
+        std::cout << field.label << ": " << escaped_value << "\n";
         return;
     }
 
@@ -85,39 +88,31 @@ void print_info_text(const std::string& file, const char* version, size_type pag
 
 void print_info_json(const std::string& file, const char* version, size_type page_count,
     DocumentInfoHandle* document_info) {
-    std::cout << "{\n";
-    std::cout << "  \"file\": " << json_escape(file) << ",\n";
-    std::cout << "  \"pdf_version\": ";
+    nlohmann::ordered_json result;
+    result["file"] = file;
+    result["pdf_version"] = nullptr;
     if (version != nullptr) {
-        std::cout << json_escape(version);
-    } else {
-        std::cout << "null";
+        result["pdf_version"] = version;
     }
 
-    std::cout << ",\n";
-    std::cout << "  \"pages\": " << page_count;
+    result["pages"] = page_count;
 
-    // A missing or unparseable field is emitted as null so the shape is stable
+    // A missing or unparseable field is null so the shape is stable
     for (const auto& field : INFO_FIELDS) {
-        std::cout << ",\n  " << json_escape(field.key) << ": ";
-
+        result[field.key] = nullptr;
         if (document_info == nullptr) {
-            std::cout << "null";
             continue;
         }
 
         StringObjectGuard text;
-        error_type result = field.getter(document_info, text.out());
-        if (result != VANILLAPDF_ERROR_SUCCESS) {
-            std::cout << "null";
-            continue;
+        error_type text_result = field.getter(document_info, text.out());
+        if (text_result == VANILLAPDF_ERROR_SUCCESS) {
+            result[field.key] = to_string_utf8(text);
         }
-
-        auto value = to_string_utf8(text);
-        std::cout << json_escape(value);
     }
 
-    std::cout << "\n}\n";
+    auto output = JSONUtils::Format(result);
+    std::cout << output << "\n";
 }
 
 int process_info(const InfoOptions& options) {

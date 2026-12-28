@@ -1,6 +1,5 @@
 # Unit tests (GoogleTest). Add new unit-test sources to this single executable.
 find_package(GTest CONFIG REQUIRED)
-find_package(nlohmann_json CONFIG REQUIRED)
 include(GoogleTest)
 
 # The parts of the text extraction that do not use the C API, so that tests can build
@@ -45,12 +44,13 @@ set(TEXT_PARSER_SOURCES
     ${CMAKE_SOURCE_DIR}/src/text/output/json_text_writer.cpp
     ${CMAKE_SOURCE_DIR}/src/text/output/plain_text_writer.cpp
     ${CMAKE_SOURCE_DIR}/src/text/output/text_writer_base.cpp
-    ${CMAKE_SOURCE_DIR}/src/utils/json.cpp
+    ${CMAKE_SOURCE_DIR}/src/utils/json_utils.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/number_utils.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/unicode_utils.cpp
 )
 
 add_executable(unit_tests
+    unit/byte_range_utils_test.cpp
     unit/cff_test.cpp
     unit/cmap_parser_test.cpp
     unit/cmap_test.cpp
@@ -58,17 +58,22 @@ add_executable(unit_tests
     unit/code_maps_test.cpp
     unit/codespace_test.cpp
     unit/font_program_test.cpp
-    unit/json_test.cpp
+    unit/json_utils_test.cpp
     unit/layout_parts_test.cpp
     unit/layout_test.cpp
     unit/math_utils_test.cpp
     unit/number_utils_test.cpp
     unit/page_range_test.cpp
     unit/predefined_cmaps_test.cpp
+    unit/signature_coverage_utils_test.cpp
     unit/text_renderer_test.cpp
     unit/text_tables_test.cpp
     unit/text_writer_test.cpp
     unit/unicode_utils_test.cpp
+    unit/verification_report_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/signature/byte_range_utils.cpp
+    ${CMAKE_SOURCE_DIR}/src/signature/signature_coverage_utils.cpp
+    ${CMAKE_SOURCE_DIR}/src/signature/verification_report.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/page_range.cpp
     ${TEXT_PARSER_SOURCES}
 )
@@ -121,3 +126,4 @@ include(${CMAKE_CURRENT_LIST_DIR}/cmake/encrypt.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/extract_text.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/sign.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/validate.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/cmake/output_path.cmake)
