@@ -38,6 +38,7 @@ Look here before writing a new one.
 |---|---|
 | `error.h` | `PdfException`, `THROW_IF_NOT_SUCCESS`, `report_error` |
 | `handle_guard.h` | RAII owners of the C API handles (`DocumentGuard`, `BufferGuard`, ...) |
+| `input_document.h` | `InputDocument`: opens a document, with the password when it is encrypted |
 | `object_utils.h` | `ObjectUtils`: lenient access to PDF objects, resolving references |
 | `encoding.h` | `to_string_utf8`: PDF text strings to UTF-8 |
 | `unicode_utils.h` | `UnicodeUtils`: UTF-8 and UTF-16 |

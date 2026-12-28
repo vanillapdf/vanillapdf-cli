@@ -6,6 +6,7 @@
 #include "text/output/plain_text_writer.h"
 #include "utils/error.h"
 #include "utils/handle_guard.h"
+#include "utils/input_document.h"
 #include "utils/output_path.h"
 #include "utils/page_range.h"
 #include "utils/unicode_utils.h"
@@ -47,7 +48,7 @@ private:
     // Give up after this many missing pages in a row, as the page count is wrong then
     static constexpr size_type MAXIMUM_MISSING_PAGES = 100;
 
-    void OpenDocument();
+    void ReadPageTree();
     void OpenOutput();
     size_type GetPageCount() const;
     std::unique_ptr<text::TextWriterBase> CreateWriter(std::ostream& output) const;
@@ -61,8 +62,7 @@ private:
     void PrintFontSummary() const;
 
     ExtractTextOptions m_options;
-    FileGuard m_file;
-    DocumentGuard m_document;
+    InputDocument m_document;
     PageTreeGuard m_page_tree;
     std::ofstream m_output_file;
     std::map<std::string, text::FontStatistics> m_fonts;
@@ -72,11 +72,12 @@ private:
     int m_exit_code = VANILLAPDF_CLI_ERROR_SUCCESS;
 };
 
-ExtractTextCommand::ExtractTextCommand(const ExtractTextOptions& options) : m_options(options) {
+ExtractTextCommand::ExtractTextCommand(const ExtractTextOptions& options)
+    : m_options(options), m_document(options.input, options.password) {
 }
 
 int ExtractTextCommand::Run() {
-    OpenDocument();
+    ReadPageTree();
     auto page_count = GetPageCount();
     auto pages = resolve_page_range(m_options.pages.empty() ? "1-last" : m_options.pages, page_count);
 
@@ -85,7 +86,7 @@ int ExtractTextCommand::Run() {
     }
 
     std::ostream& output = m_options.output.empty() ? std::cout : m_output_file;
-    text::PageTextExtractor extractor(m_file);
+    text::PageTextExtractor extractor(m_document.GetFile());
     auto writer = CreateWriter(output);
 
     writer->Begin();
@@ -112,21 +113,9 @@ int ExtractTextCommand::Run() {
     return m_exit_code;
 }
 
-void ExtractTextCommand::OpenDocument() {
-    THROW_IF_NOT_SUCCESS(File_Open(m_options.input.c_str(), m_file.out()), "Failed to open file");
-    THROW_IF_NOT_SUCCESS(Document_OpenFile(m_file, m_document.out()), "Failed to open document");
-
-    // The password must be set after the file is initialized. It may be empty for
-    // documents that only restrict permissions.
-    boolean_type encrypted = VANILLAPDF_RV_FALSE;
-    THROW_IF_NOT_SUCCESS(File_IsEncrypted(m_file, &encrypted), "Failed to determine encryption state");
-    if (encrypted == VANILLAPDF_RV_TRUE) {
-        THROW_IF_NOT_SUCCESS(File_SetEncryptionPassword(m_file, m_options.password.c_str()),
-            "Failed to set password");
-    }
-
+void ExtractTextCommand::ReadPageTree() {
     CatalogGuard catalog;
-    THROW_IF_NOT_SUCCESS(Document_GetCatalog(m_document, catalog.out()), "Failed to get catalog");
+    THROW_IF_NOT_SUCCESS(Document_GetCatalog(m_document.GetDocument(), catalog.out()), "Failed to get catalog");
     THROW_IF_NOT_SUCCESS(Catalog_GetPages(catalog, m_page_tree.out()), "Failed to get page tree");
 }
 

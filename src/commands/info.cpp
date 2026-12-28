@@ -2,6 +2,7 @@
 #include "utils/encoding.h"
 #include "utils/error.h"
 #include "utils/handle_guard.h"
+#include "utils/input_document.h"
 #include "utils/json_utils.h"
 
 #include <CLI/CLI.hpp>
@@ -19,6 +20,7 @@ namespace {
 
 struct InfoOptions {
     std::string input;
+    std::string password;
     bool json_output = false;
 };
 
@@ -114,8 +116,8 @@ void print_info_json(const std::string& file, const char* version, size_type pag
 }
 
 int process_info(const InfoOptions& options) {
-    DocumentGuard document;
-    THROW_IF_NOT_SUCCESS(Document_Open(options.input.c_str(), document.out()), "Failed to open document");
+    InputDocument input(options.input, options.password);
+    auto* document = input.GetDocument();
 
     CatalogGuard catalog;
     THROW_IF_NOT_SUCCESS(Document_GetCatalog(document, catalog.out()), "Failed to get catalog");
@@ -127,12 +129,8 @@ int process_info(const InfoOptions& options) {
     THROW_IF_NOT_SUCCESS(PageTree_GetPageCount(page_tree, &page_count), "Failed to get page count");
 
     // PDF version from the file header
-    FileGuard file;
     PDFVersion pdf_version = PDFVersion_Undefined;
-    error_type file_result = File_Open(options.input.c_str(), file.out());
-    if (file_result == VANILLAPDF_ERROR_SUCCESS) {
-        File_GetVersion(file, &pdf_version);
-    }
+    File_GetVersion(input.GetFile(), &pdf_version);
 
     const char* version_name = nullptr;
     auto version_iterator = PDF_VERSION_NAMES.find(pdf_version);
@@ -165,6 +163,7 @@ void register_info(CLI::App& app, int& exit_code) {
         ->required()
         ->check(CLI::ExistingFile);
     command->add_flag("--json", options->json_output, "Output results as JSON");
+    command->add_option("--password", options->password, "Password for an encrypted input");
 
     command->callback([options, &exit_code]() {
         exit_code = process_info(*options);
