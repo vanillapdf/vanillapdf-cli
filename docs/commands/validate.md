@@ -30,7 +30,7 @@ vanillapdf-cli validate report.pdf
 File: report.pdf
 Valid: yes
 Errors: 0  Warnings: 1
-[Warning] TrailerSizeMismatch (5): Trailer /Size does not match the number of xref entries
+[Warning] TrailerSizeMismatch (202): Trailer /Size value (9) does not match expected value (4)
 ```
 
 ## JSON output
@@ -48,9 +48,9 @@ vanillapdf-cli validate report.pdf --json
   "issues": [
     {
       "severity": "Warning",
-      "code": 5,
+      "code": 202,
       "name": "TrailerSizeMismatch",
-      "message": "Trailer /Size does not match the number of xref entries"
+      "message": "Trailer /Size value (9) does not match expected value (4)"
     }
   ]
 }

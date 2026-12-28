@@ -26,6 +26,9 @@ struct ValidationIssue {
     FileStructureIssueSeverityType severity = FileStructureIssueSeverity_Undefined;
     FileStructureIssueCodeType code = FileStructureIssueCode_Undefined;
     std::string message;
+
+    // Issues of the whole file, such as a wrong size in the trailer, do not belong to an object
+    bool has_object = false;
     biguint_type object_number = 0;
     ushort_type generation_number = 0;
 };
@@ -51,6 +54,8 @@ const char* issue_code_name(FileStructureIssueCodeType code) {
         case FileStructureIssueCode_XrefUsedEntryOffsetExceedsFileSize:     return "XrefUsedEntryOffsetExceedsFileSize";
         case FileStructureIssueCode_XrefCompressedEntryMissingObjectStream: return "XrefCompressedEntryMissingObjectStream";
         case FileStructureIssueCode_XrefFreeEntryInvalidNextFree:           return "XrefFreeEntryInvalidNextFree";
+        case FileStructureIssueCode_XrefCompressedEntryObjectStreamCompressed:
+            return "XrefCompressedEntryObjectStreamCompressed";
         case FileStructureIssueCode_TrailerRootReferenceNotInXref:          return "TrailerRootReferenceNotInXref";
         case FileStructureIssueCode_TrailerInfoReferenceNotInXref:          return "TrailerInfoReferenceNotInXref";
         case FileStructureIssueCode_XrefChainEmpty:                         return "XrefChainEmpty";
@@ -66,10 +71,18 @@ ValidationIssue read_issue(FileStructureValidationResultHandle* validation_resul
     ValidationIssue issue;
     THROW_IF_NOT_SUCCESS(FileStructureIssue_GetSeverity(issue_handle, &issue.severity), "Failed to get issue severity");
     THROW_IF_NOT_SUCCESS(FileStructureIssue_GetCode(issue_handle, &issue.code), "Failed to get issue code");
-    THROW_IF_NOT_SUCCESS(FileStructureIssue_GetObjectNumber(issue_handle, &issue.object_number),
-        "Failed to get object number");
-    THROW_IF_NOT_SUCCESS(FileStructureIssue_GetGenerationNumber(issue_handle, &issue.generation_number),
-        "Failed to get generation number");
+
+    boolean_type has_object = VANILLAPDF_RV_FALSE;
+    THROW_IF_NOT_SUCCESS(FileStructureIssue_HasObjectContext(issue_handle, &has_object),
+        "Failed to check for an object");
+
+    issue.has_object = (has_object == VANILLAPDF_RV_TRUE);
+    if (issue.has_object) {
+        THROW_IF_NOT_SUCCESS(FileStructureIssue_GetObjectNumber(issue_handle, &issue.object_number),
+            "Failed to get object number");
+        THROW_IF_NOT_SUCCESS(FileStructureIssue_GetGenerationNumber(issue_handle, &issue.generation_number),
+            "Failed to get generation number");
+    }
 
     BufferGuard message_buffer;
     THROW_IF_NOT_SUCCESS(FileStructureIssue_GetMessage(issue_handle, message_buffer.out()),
@@ -89,7 +102,7 @@ nlohmann::ordered_json create_issue_json(const ValidationIssue& issue) {
     result["code"] = static_cast<int>(issue.code);
     result["name"] = issue_code_name(issue.code);
     result["message"] = issue.message;
-    if (issue.object_number != 0) {
+    if (issue.has_object) {
         result["object"] = issue.object_number;
         result["generation"] = issue.generation_number;
     }
@@ -103,7 +116,7 @@ void print_issue_text(const ValidationIssue& issue) {
     auto code_converted = static_cast<int>(issue.code);
 
     std::cout << "[" << severity << "] " << code_name << " (" << code_converted << "): " << issue.message;
-    if (issue.object_number != 0) {
+    if (issue.has_object) {
         std::cout << " (object " << issue.object_number << " " << issue.generation_number << " R)";
     }
 
