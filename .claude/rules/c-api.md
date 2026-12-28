@@ -22,6 +22,8 @@ one here `needs-native-api`, rather than working around it at length.
 ## Text
 
 - `string_type` is `const char*`. Data from a buffer is not terminated: use the size.
+- The data of an empty buffer is a null pointer. The `Buffer_*` functions accept it with size 0, but
+  `TextStringEncoding_Detect` does not.
 - File names and passwords are passed on as they are.
 - Text strings in a document are in PDFDocEncoding, UTF-16BE or UTF-8. Read them with `to_string_utf8`. The
   library has functions to read these encodings, but none to write them.
