@@ -5,6 +5,7 @@
 - CMake 3.20+
 - A C++17 compiler (MSVC 2019+, GCC 10+, Clang 12+)
 - Git
+- Python 3, only to run the tests
 
 All other dependencies (vanillapdf, CLI11, and vanillapdf's transitive dependencies) are handled automatically.
 

@@ -57,3 +57,17 @@ add_test(NAME cli_encrypt_add_rc4
 add_test(NAME cli_encrypt_add_permissions
     COMMAND vanillapdf-cli encrypt add "${CLI_FIXTURES}/minimal.pdf"
             -o "${CMAKE_BINARY_DIR}/test_encrypt_perm.pdf" -p pw --allow print,copy)
+set_tests_properties(cli_encrypt_add_permissions PROPERTIES FIXTURES_SETUP ENCRYPTED_PERMISSIONS)
+
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
+set(CHECK_PERMISSIONS "${CMAKE_SOURCE_DIR}/scripts/check_permissions.py")
+
+add_test(NAME cli_encrypt_add_permissions_granted
+    COMMAND Python3::Interpreter "${CHECK_PERMISSIONS}" "${CMAKE_BINARY_DIR}/test_encrypt_perm.pdf" print copy)
+set_tests_properties(cli_encrypt_add_permissions_granted PROPERTIES FIXTURES_REQUIRED ENCRYPTED_PERMISSIONS)
+
+# Without --allow everything is granted
+add_test(NAME cli_encrypt_add_permissions_default
+    COMMAND Python3::Interpreter "${CHECK_PERMISSIONS}" "${CMAKE_BINARY_DIR}/test_encrypt_aes256.pdf"
+            print print-high modify copy annotate fill-forms extract assemble)
+set_tests_properties(cli_encrypt_add_permissions_default PROPERTIES FIXTURES_REQUIRED ENCRYPTED_AES256)

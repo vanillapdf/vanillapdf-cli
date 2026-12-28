@@ -3,9 +3,6 @@
 
 #include "signature/signed_range.h"
 
-#include <cstdint>
-#include <vector>
-
 namespace vanillapdf {
 namespace cli {
 namespace signature {
@@ -16,14 +13,7 @@ namespace signature {
 class ByteRangeUtils {
 public:
     /**
-     * @brief Whether the ranges lie within the file, in order and without overlapping.
-     *
-     * The signed data is then never larger than the file.
-     */
-    static bool AreValid(const std::vector<SignedRange>& ranges, std::int64_t file_size);
-
-    /**
-     * @brief The part of the file between two ranges, which have to be valid.
+     * @brief The part of the file between two ranges, which have to be in order and must not overlap.
      */
     static SignedRange GetGap(const SignedRange& first, const SignedRange& second);
 };

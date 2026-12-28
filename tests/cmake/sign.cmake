@@ -130,7 +130,7 @@ add_test(NAME cli_sign_verify_invalid_range
     COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/invalid_range.pdf"
             --no-system-certs --skip-cert-validation)
 set_tests_properties(cli_sign_verify_invalid_range PROPERTIES
-    PASS_REGULAR_EXPRESSION "The signature has an invalid byte range")
+    PASS_REGULAR_EXPRESSION "Status: MalformedSignature")
 add_test(NAME cli_sign_verify_invalid_range_exit_code
     COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/invalid_range.pdf"
             --no-system-certs --skip-cert-validation)
@@ -161,3 +161,19 @@ set_tests_properties(cli_sign_verify_nested_loop_exit_code PROPERTIES WILL_FAIL 
 
 add_test(NAME cli_sign_list_nested COMMAND vanillapdf-cli sign list "${CLI_FIXTURES}/sign/nested.pdf")
 set_tests_properties(cli_sign_list_nested PROPERTIES PASS_REGULAR_EXPRESSION "Signatures: 1")
+
+# A second signature keeps the first one valid
+add_test(NAME cli_sign_add_second
+    COMMAND vanillapdf-cli sign add "${CMAKE_BINARY_DIR}/test_sign_list.pdf"
+            -o "${CMAKE_BINARY_DIR}/test_sign_second.pdf" -k "${SIGN_TEST_KEY}")
+set_tests_properties(cli_sign_add_second PROPERTIES
+    FIXTURES_REQUIRED SIGNED_FOR_LIST FIXTURES_SETUP SIGNED_TWICE)
+
+add_test(NAME cli_sign_list_second COMMAND vanillapdf-cli sign list "${CMAKE_BINARY_DIR}/test_sign_second.pdf")
+set_tests_properties(cli_sign_list_second PROPERTIES
+    FIXTURES_REQUIRED SIGNED_TWICE PASS_REGULAR_EXPRESSION "Signatures: 2")
+
+add_test(NAME cli_sign_verify_second
+    COMMAND vanillapdf-cli sign verify "${CMAKE_BINARY_DIR}/test_sign_second.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_second PROPERTIES FIXTURES_REQUIRED SIGNED_TWICE)

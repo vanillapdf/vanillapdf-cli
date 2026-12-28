@@ -22,7 +22,7 @@ struct EncryptAddOptions {
     std::string owner_password;
     std::string algorithm = "aes";
     int bits = 0;  // 0 = auto: 256 for AES, 128 for RC4
-    std::vector<std::string> allow;
+    std::vector<std::string> allow = {"all"};  // the library allows nothing by default
 };
 
 struct EncryptRemoveOptions {
@@ -128,11 +128,9 @@ int process_encrypt_add(const EncryptAddOptions& options) {
         "Failed to set encryption algorithm");
     THROW_IF_NOT_SUCCESS(DocumentEncryptionSettings_SetKeyLength(settings, key_length), "Failed to set key length");
 
-    if (!options.allow.empty()) {
-        auto permissions = parse_permissions(options.allow);
-        THROW_IF_NOT_SUCCESS(DocumentEncryptionSettings_SetUserAccessPermissions(settings, permissions),
-            "Failed to set access permissions");
-    }
+    auto permissions = parse_permissions(options.allow);
+    THROW_IF_NOT_SUCCESS(DocumentEncryptionSettings_SetUserAccessPermissions(settings, permissions),
+        "Failed to set access permissions");
 
     auto user_password_data = options.user_password.c_str();
     auto user_password_size = static_cast<size_type>(options.user_password.size());

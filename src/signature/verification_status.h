@@ -20,6 +20,9 @@ enum class VerificationStatus {
     WeakAlgorithm,
     MissingCertificate,
     Unknown,
+    RevocationUnknown,
+    MalformedSignature,
+    UnsupportedSignatureFormat,
 };
 
 } // signature
