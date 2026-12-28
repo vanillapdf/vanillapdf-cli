@@ -1,9 +1,10 @@
 #include "commands/commands.h"
 #include "utils/error.h"
 #include "utils/handle_guard.h"
-#include "utils/json.h"
+#include "utils/json_utils.h"
 
 #include <CLI/CLI.hpp>
+#include <nlohmann/json.hpp>
 
 #include <iostream>
 #include <memory>
@@ -82,22 +83,18 @@ ValidationIssue read_issue(FileStructureValidationResultHandle* validation_resul
     return issue;
 }
 
-void print_issue_json(const ValidationIssue& issue) {
-    auto severity = severity_name(issue.severity);
-    auto code_name = issue_code_name(issue.code);
-    auto code_converted = static_cast<int>(issue.code);
-
-    std::cout << "\n    {\n";
-    std::cout << "      \"severity\": " << json_escape(severity) << ",\n";
-    std::cout << "      \"code\": " << code_converted << ",\n";
-    std::cout << "      \"name\": " << json_escape(code_name) << ",\n";
-    std::cout << "      \"message\": " << json_escape(issue.message);
+nlohmann::ordered_json create_issue_json(const ValidationIssue& issue) {
+    nlohmann::ordered_json result;
+    result["severity"] = severity_name(issue.severity);
+    result["code"] = static_cast<int>(issue.code);
+    result["name"] = issue_code_name(issue.code);
+    result["message"] = issue.message;
     if (issue.object_number != 0) {
-        std::cout << ",\n      \"object\": " << issue.object_number;
-        std::cout << ",\n      \"generation\": " << issue.generation_number;
+        result["object"] = issue.object_number;
+        result["generation"] = issue.generation_number;
     }
 
-    std::cout << "\n    }";
+    return result;
 }
 
 void print_issue_text(const ValidationIssue& issue) {
@@ -141,23 +138,22 @@ int process_validate(const ValidateOptions& options) {
     bool valid = (is_valid != VANILLAPDF_RV_FALSE);
 
     if (options.json_output) {
-        std::cout << "{\n";
-        std::cout << "  \"file\": " << json_escape(options.input) << ",\n";
-        std::cout << "  \"valid\": " << (valid ? "true" : "false") << ",\n";
-        std::cout << "  \"error_count\": " << error_count << ",\n";
-        std::cout << "  \"warning_count\": " << warning_count << ",\n";
-        std::cout << "  \"issues\": [";
+        nlohmann::ordered_json result;
+        result["file"] = options.input;
+        result["valid"] = valid;
+        result["error_count"] = error_count;
+        result["warning_count"] = warning_count;
 
+        // Stays an array when there are no issues
+        result["issues"] = nlohmann::ordered_json::array();
         for (size_type i = 0; i < issue_count; i++) {
             auto issue = read_issue(validation_result, i);
-            if (i > 0) {
-                std::cout << ",";
-            }
-
-            print_issue_json(issue);
+            auto issue_json = create_issue_json(issue);
+            result["issues"].push_back(issue_json);
         }
 
-        std::cout << "\n  ]\n}\n";
+        auto output = JSONUtils::Format(result);
+        std::cout << output << "\n";
     } else {
         std::cout << "File: " << options.input << "\n";
         std::cout << "Valid: " << (valid ? "yes" : "no") << "\n";
