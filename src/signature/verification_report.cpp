@@ -132,17 +132,20 @@ nlohmann::ordered_json VerificationReport::CreateSignatureJSON(const VerifiedSig
 
 const char* VerificationReport::GetStatusName(VerificationStatus status) {
     switch (status) {
-        case VerificationStatus::Valid:                  return "Valid";
-        case VerificationStatus::Invalid:                return "Invalid";
-        case VerificationStatus::CertificateExpired:     return "CertificateExpired";
-        case VerificationStatus::CertificateNotYetValid: return "CertificateNotYetValid";
-        case VerificationStatus::CertificateRevoked:     return "CertificateRevoked";
-        case VerificationStatus::CertificateUntrusted:   return "CertificateUntrusted";
-        case VerificationStatus::DocumentModified:       return "DocumentModified";
-        case VerificationStatus::WeakAlgorithm:          return "WeakAlgorithm";
-        case VerificationStatus::MissingCertificate:     return "MissingCertificate";
-        case VerificationStatus::Unknown:                return "Unknown";
-        default:                                         return "Undefined";
+        case VerificationStatus::Valid:                      return "Valid";
+        case VerificationStatus::Invalid:                    return "Invalid";
+        case VerificationStatus::CertificateExpired:         return "CertificateExpired";
+        case VerificationStatus::CertificateNotYetValid:     return "CertificateNotYetValid";
+        case VerificationStatus::CertificateRevoked:         return "CertificateRevoked";
+        case VerificationStatus::CertificateUntrusted:       return "CertificateUntrusted";
+        case VerificationStatus::DocumentModified:           return "DocumentModified";
+        case VerificationStatus::WeakAlgorithm:              return "WeakAlgorithm";
+        case VerificationStatus::MissingCertificate:         return "MissingCertificate";
+        case VerificationStatus::Unknown:                    return "Unknown";
+        case VerificationStatus::RevocationUnknown:          return "RevocationUnknown";
+        case VerificationStatus::MalformedSignature:         return "MalformedSignature";
+        case VerificationStatus::UnsupportedSignatureFormat: return "UnsupportedSignatureFormat";
+        default:                                             return "Undefined";
     }
 }
 

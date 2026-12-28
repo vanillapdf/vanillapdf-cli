@@ -26,7 +26,7 @@ public:
         TrustedCertificateStoreGuard certificate_store, SignatureVerificationSettingsGuard settings);
 
     /**
-     * @brief Verifies a signature. One that cannot be read is invalid, and has the reason as its message.
+     * @brief Verifies a signature. The message has the reason when it cannot be checked.
      */
     VerifiedSignature Verify(DigitalSignatureHandle* signature) const;
 
@@ -35,8 +35,11 @@ private:
 
     VerifiedSignature VerifyOrThrow(DigitalSignatureHandle* signature) const;
 
-    // Checks the ranges as well, which has to be done before the library reads them.
-    // See also: https://github.com/vanillapdf/vanillapdf-cli/issues/75
+    // Whether the library got as far as checking that the ranges lie within the file, in order
+    // and without overlapping
+    static bool HasCheckedRanges(VerificationStatus status);
+
+    // The ranges have to be checked before, as they come from the document
     SignatureCoverage ReadCoverage(DigitalSignatureHandle* signature) const;
 
     std::int64_t GetFileSize() const;

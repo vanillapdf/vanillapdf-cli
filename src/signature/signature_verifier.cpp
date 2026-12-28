@@ -18,26 +18,23 @@ SignatureVerifier::SignatureVerifier(const std::string& input_path, DocumentGuar
 }
 
 VerifiedSignature SignatureVerifier::Verify(DigitalSignatureHandle* signature) const {
-    // A signature that cannot be read must not hide the others
+    // A signature that cannot be checked must not hide the others
     try {
         return VerifyOrThrow(signature);
     } catch (const PdfException& ex) {
         VerifiedSignature result;
-        result.status = VerificationStatus::Invalid;
+        result.status = VerificationStatus::Unknown;
         result.message = ex.what();
         return result;
     }
 }
 
 VerifiedSignature SignatureVerifier::VerifyOrThrow(DigitalSignatureHandle* signature) const {
-    auto coverage = ReadCoverage(signature);
-
     SignatureVerificationResultGuard verification;
     THROW_IF_NOT_SUCCESS(DigitalSignatureExtensions_Verify(signature, m_document, m_certificate_store, m_settings,
         verification.out()), "Failed to verify signature");
 
     VerifiedSignature result;
-    result.coverage = coverage;
     result.status = ReadStatus(verification);
     result.message = ReadMessage(verification);
     result.is_signature_valid = ReadFlag(verification,
@@ -47,23 +44,34 @@ VerifiedSignature SignatureVerifier::VerifyOrThrow(DigitalSignatureHandle* signa
     result.is_certificate_trusted = ReadFlag(verification,
         SignatureVerificationResult_IsCertificateTrusted, "Failed to check certificate trust");
     result.signer = ReadSigner(verification);
+    if (HasCheckedRanges(result.status)) {
+        result.coverage = ReadCoverage(signature);
+    }
+
     return result;
 }
 
-SignatureCoverage SignatureVerifier::ReadCoverage(DigitalSignatureHandle* signature) const {
-    auto contents = ReadContents(signature);
-    auto file_size = GetFileSize();
-    auto ranges = ReadRanges(signature);
-    if (!ByteRangeUtils::AreValid(ranges, file_size)) {
-        throw PdfException(VANILLAPDF_ERROR_PARAMETER_VALUE, "The signature has an invalid byte range");
+bool SignatureVerifier::HasCheckedRanges(VerificationStatus status) {
+    switch (status) {
+        case VerificationStatus::Undefined:
+        case VerificationStatus::MalformedSignature:
+        case VerificationStatus::UnsupportedSignatureFormat:
+            return false;
+        default:
+            return true;
     }
+}
 
+SignatureCoverage SignatureVerifier::ReadCoverage(DigitalSignatureHandle* signature) const {
+    auto ranges = ReadRanges(signature);
     if (ranges.size() != 2) {
         return SignatureCoverage::Partial;
     }
 
     auto gap_range = ByteRangeUtils::GetGap(ranges[0], ranges[1]);
     auto gap = ReadFile(gap_range);
+    auto contents = ReadContents(signature);
+    auto file_size = GetFileSize();
     return SignatureCoverageUtils::GetCoverage(ranges, file_size, gap, contents);
 }
 
@@ -134,17 +142,20 @@ VerificationStatus SignatureVerifier::ReadStatus(SignatureVerificationResultHand
     THROW_IF_NOT_SUCCESS(SignatureVerificationResult_GetStatus(result, &status), "Failed to get verification status");
 
     switch (status) {
-        case SignatureStatus_Valid:                  return VerificationStatus::Valid;
-        case SignatureStatus_Invalid:                return VerificationStatus::Invalid;
-        case SignatureStatus_CertificateExpired:     return VerificationStatus::CertificateExpired;
-        case SignatureStatus_CertificateNotYetValid: return VerificationStatus::CertificateNotYetValid;
-        case SignatureStatus_CertificateRevoked:     return VerificationStatus::CertificateRevoked;
-        case SignatureStatus_CertificateUntrusted:   return VerificationStatus::CertificateUntrusted;
-        case SignatureStatus_DocumentModified:       return VerificationStatus::DocumentModified;
-        case SignatureStatus_WeakAlgorithm:          return VerificationStatus::WeakAlgorithm;
-        case SignatureStatus_MissingCertificate:     return VerificationStatus::MissingCertificate;
-        case SignatureStatus_Unknown:                return VerificationStatus::Unknown;
-        default:                                     return VerificationStatus::Undefined;
+        case SignatureStatus_Valid:                      return VerificationStatus::Valid;
+        case SignatureStatus_Invalid:                    return VerificationStatus::Invalid;
+        case SignatureStatus_CertificateExpired:         return VerificationStatus::CertificateExpired;
+        case SignatureStatus_CertificateNotYetValid:     return VerificationStatus::CertificateNotYetValid;
+        case SignatureStatus_CertificateRevoked:         return VerificationStatus::CertificateRevoked;
+        case SignatureStatus_CertificateUntrusted:       return VerificationStatus::CertificateUntrusted;
+        case SignatureStatus_DocumentModified:           return VerificationStatus::DocumentModified;
+        case SignatureStatus_WeakAlgorithm:              return VerificationStatus::WeakAlgorithm;
+        case SignatureStatus_MissingCertificate:         return VerificationStatus::MissingCertificate;
+        case SignatureStatus_Unknown:                    return VerificationStatus::Unknown;
+        case SignatureStatus_RevocationUnknown:          return VerificationStatus::RevocationUnknown;
+        case SignatureStatus_MalformedSignature:         return VerificationStatus::MalformedSignature;
+        case SignatureStatus_UnsupportedSignatureFormat: return VerificationStatus::UnsupportedSignatureFormat;
+        default:                                         return VerificationStatus::Undefined;
     }
 }
 

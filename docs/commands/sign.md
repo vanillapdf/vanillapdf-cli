@@ -33,6 +33,11 @@ The `--name`, `--reason`, and `--location` values are read back by
 [`sign list`](#list). The signing time (`/M`) is set to the current time unless
 `--no-signing-time` is passed.
 
+The signature is added to the end of the file and the rest stays the same, so a
+document can be signed several times and the earlier signatures stay valid. Signing
+fails if it would break an existing signature: when the structure of the file is
+damaged, or when the document is certified so that no changes are permitted.
+
 RSA, ECDSA and Ed25519 keys are supported. Ed25519 signatures always use
 SHA-512 (RFC 8419), so pass `--digest sha512` with an Ed25519 key. Ed448 keys
 are not supported for signing.
@@ -189,6 +194,22 @@ vanillapdf-cli sign verify contract-signed.pdf \
 
 `message` and `signer` are `null` when they are not known.
 
+### Status
+
+| `status` | Meaning |
+|---|---|
+| `Valid` | The signature matches the document and the certificate is accepted |
+| `Invalid` | The signature does not match: the document was changed after signing, or another key was used |
+| `CertificateExpired`, `CertificateNotYetValid`, `CertificateUntrusted` | The signature matches, but the certificate is not accepted |
+| `WeakAlgorithm` | The algorithm is too weak, see `--allow-weak` |
+| `MalformedSignature` | The signature is damaged, for example its byte range does not fit the file |
+| `UnsupportedSignatureFormat` | The type of signature is not supported, such as document timestamps |
+| `MissingCertificate` | The signature does not contain the certificate of the signer |
+| `Unknown` | The signature could not be checked for another reason |
+
+`signature_valid` and `document_intact` are also `false` when the signature could not be
+checked. Only `Invalid` means that something does not match.
+
 ### Changes after signing
 
 A signature covers the file as it was when it was signed. Content can be added
@@ -215,7 +236,7 @@ checked for changes after signing, and does not affect the exit code.
 | `whole_document` | `true` | Everything but the signature itself |
 | `earlier_revision` | `false` | The file as it was when it was signed, content was added later |
 | `partial` | `false` | Other parts are left out as well |
-| `null` | `null` | Not known, as the signature could not be read |
+| `null` | `null` | Not known, as the signature is damaged or not supported |
 
 ### Exit code
 

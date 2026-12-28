@@ -34,6 +34,9 @@ vanillapdf-cli encrypt add <input> -o <output> -p <user-password> [--owner-passw
 permission not listed is denied. When `--allow` is omitted, all permissions are
 granted.
 
+The permissions apply to the user password only. Without `--owner-password`, the user
+password also gives full access and `--allow` has no effect, so use both together.
+
 ### Example
 
 ```sh
@@ -46,7 +49,7 @@ vanillapdf-cli encrypt add report.pdf -o report-secured.pdf \
 
 # Grant printing and copying only
 vanillapdf-cli encrypt add report.pdf -o report-restricted.pdf \
-    -p "open123" --allow print,copy
+    -p "open123" --owner-password "edit456" --allow print,copy
 ```
 
 ```{note}

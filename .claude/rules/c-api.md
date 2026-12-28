@@ -39,4 +39,8 @@ one here `needs-native-api`, rather than working around it at length.
   and `merge` do.
 - **A password is set after opening:** `File_Open`, `Document_OpenFile`, then `File_SetEncryptionPassword`.
 - **`VANILLAPDF_ERROR_GENERAL` is printed as 4294967295.** Prefer a more specific code for errors of the CLI.
+- **`DocumentEncryptionSettings` allow nothing by default.** Without `SetUserAccessPermissions` the user cannot
+  even print. Without an owner password the permissions have no effect.
+- **Page getters are strict.** `PageObject_GetRotate` and the boxes include inherited values, but fail when an entry
+  has the wrong type. `extract-text` reads them with `ObjectUtils` for this reason.
 - **Ed25519 keys sign with SHA-512 only.** The digest is chosen by the caller, so the CLI does not change it.
