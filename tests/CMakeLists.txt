@@ -1,6 +1,5 @@
 # Unit tests (GoogleTest). Add new unit-test sources to this single executable.
 find_package(GTest CONFIG REQUIRED)
-find_package(nlohmann_json CONFIG REQUIRED)
 include(GoogleTest)
 
 # The parts of the text extraction that do not use the C API, so that tests can build
@@ -46,6 +45,7 @@ set(TEXT_PARSER_SOURCES
     ${CMAKE_SOURCE_DIR}/src/text/output/plain_text_writer.cpp
     ${CMAKE_SOURCE_DIR}/src/text/output/text_writer_base.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/json.cpp
+    ${CMAKE_SOURCE_DIR}/src/utils/json_utils.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/number_utils.cpp
     ${CMAKE_SOURCE_DIR}/src/utils/unicode_utils.cpp
 )
@@ -60,6 +60,7 @@ add_executable(unit_tests
     unit/codespace_test.cpp
     unit/font_program_test.cpp
     unit/json_test.cpp
+    unit/json_utils_test.cpp
     unit/layout_parts_test.cpp
     unit/layout_test.cpp
     unit/math_utils_test.cpp

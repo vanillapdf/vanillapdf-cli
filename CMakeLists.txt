@@ -17,6 +17,10 @@ option(VANILLAPDF_CLI_EXTERNAL_CLI11 "Use CLI11 from the system or a package man
 #   Set to ON to use fmt from the system or a package manager.
 option(VANILLAPDF_CLI_EXTERNAL_FMT "Use fmt from the system or a package manager" OFF)
 
+# VANILLAPDF_CLI_EXTERNAL_NLOHMANN_JSON: When OFF (default), nlohmann-json is provided by vcpkg.
+#   Set to ON to use nlohmann-json from the system or a package manager.
+option(VANILLAPDF_CLI_EXTERNAL_NLOHMANN_JSON "Use nlohmann-json from the system or a package manager" OFF)
+
 # Off by default: a plain source/package build needs neither the tests nor
 # their GoogleTest dependency. CI and the dev presets turn it on. Declared
 # before vcpkg_init so GoogleTest is only requested from vcpkg when enabled.
@@ -59,6 +63,9 @@ find_package(CLI11 REQUIRED)
 # fmt
 find_package(fmt CONFIG REQUIRED)
 
+# nlohmann-json
+find_package(nlohmann_json CONFIG REQUIRED)
+
 # Executable
 add_executable(vanillapdf-cli
     src/main.cpp
@@ -95,6 +102,8 @@ add_executable(vanillapdf-cli
     src/utils/handle_guard.h
     src/utils/json.h
     src/utils/json.cpp
+    src/utils/json_utils.h
+    src/utils/json_utils.cpp
     src/utils/math_utils.h
     src/utils/number_utils.h
     src/utils/number_utils.cpp
@@ -224,6 +233,7 @@ target_link_libraries(vanillapdf-cli PRIVATE
     vanillapdf::vanillapdf
     CLI11::CLI11
     fmt::fmt
+    nlohmann_json::nlohmann_json
 )
 
 # GCC 8 (Rocky Linux 8) keeps std::filesystem in a separate library

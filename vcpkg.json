@@ -30,9 +30,13 @@
             "description": "fmt formatting library (used by the CLI and vanillapdf)",
             "dependencies": ["fmt"]
         },
+        "nlohmann-json": {
+            "description": "JSON library for the --json output",
+            "dependencies": ["nlohmann-json"]
+        },
         "tests": {
-            "description": "GoogleTest and nlohmann-json for the CLI unit tests",
-            "dependencies": ["gtest", "nlohmann-json"]
+            "description": "GoogleTest for the CLI unit tests",
+            "dependencies": ["gtest"]
         }
     }
 }
