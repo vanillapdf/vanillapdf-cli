@@ -1,4 +1,5 @@
 #include "commands/commands.h"
+#include "signature/signature_field_finder.h"
 #include "signature/signature_verifier.h"
 #include "signature/verification_report.h"
 #include "utils/encoding.h"
@@ -328,21 +329,12 @@ void print_list_json(const std::string& file, const std::vector<SignatureListEnt
     std::cout << "\n  ]\n}\n";
 }
 
-// Read the fields of one signature field into entry. Returns false for an
-// unsigned signature field (no value), which is not listed. A malformed
-// signature is recorded in entry.error rather than aborting the whole listing.
-bool read_signature_entry(FieldHandle* field, SignatureListEntry& entry) {
+// Read the fields of one signature field into entry. A malformed signature is
+// recorded in entry.error rather than aborting the whole listing.
+void read_signature_entry(SignatureFieldHandle* signature_field, SignatureListEntry& entry) {
     try {
-        SignatureFieldGuard signature_field;
-        THROW_IF_NOT_SUCCESS(SignatureField_FromField(field, signature_field.out()), "Failed to convert to signature field");
-
         DigitalSignatureGuard signature;
-        error_type signature_result = SignatureField_GetValue(signature_field, signature.out());
-        if (is_absent(signature_result)) {
-            return false;
-        }
-
-        THROW_IF_NOT_SUCCESS(signature_result, "Failed to get signature value");
+        THROW_IF_NOT_SUCCESS(SignatureField_GetValue(signature_field, signature.out()), "Failed to get signature value");
 
         for (int i = 0; i < SIGNATURE_FIELD_COUNT; i++) {
             entry.values[i] = get_signature_field(signature, SIGNATURE_FIELDS[i]);
@@ -352,51 +344,22 @@ bool read_signature_entry(FieldHandle* field, SignatureListEntry& entry) {
     } catch (const PdfException& ex) {
         entry.error = ex.what();
     }
-
-    return true;
 }
 
 int process_sign_list(const SignListOptions& options) {
     DocumentGuard document;
     THROW_IF_NOT_SUCCESS(Document_Open(options.input.c_str(), document.out()), "Failed to open document");
 
-    CatalogGuard catalog;
-    THROW_IF_NOT_SUCCESS(Document_GetCatalog(document, catalog.out()), "Failed to get catalog");
-
     std::vector<SignatureListEntry> entries;
+    signature::SignatureFieldFinder finder;
+    auto signature_fields = finder.FindSignedFields(document);
+    int signature_index = 0;
 
-    InteractiveFormGuard interactive_form;
-    error_type form_result = Catalog_GetAcroForm(catalog, interactive_form.out());
-    if (!is_absent(form_result)) {
-        THROW_IF_NOT_SUCCESS(form_result, "Failed to get interactive form");
-
-        FieldCollectionGuard fields;
-        THROW_IF_NOT_SUCCESS(InteractiveForm_GetFields(interactive_form, fields.out()), "Failed to get fields");
-
-        size_type field_count = 0;
-        THROW_IF_NOT_SUCCESS(FieldCollection_GetSize(fields, &field_count), "Failed to get field count");
-
-        int signature_index = 0;
-        for (size_type i = 0; i < field_count; i++) {
-            FieldGuard field;
-            THROW_IF_NOT_SUCCESS(FieldCollection_At(fields, i, field.out()), "Failed to get field");
-
-            FieldType field_type = FieldType_Undefined;
-            THROW_IF_NOT_SUCCESS(Field_GetType(field, &field_type), "Failed to get field type");
-
-            if (field_type != FieldType_Signature) {
-                continue;
-            }
-
-            SignatureListEntry entry;
-            bool is_signed = read_signature_entry(field, entry);
-            if (!is_signed) {
-                continue;
-            }
-
-            entry.index = ++signature_index;
-            entries.push_back(entry);
-        }
+    for (const auto& signature_field : signature_fields) {
+        SignatureListEntry entry;
+        read_signature_entry(signature_field, entry);
+        entry.index = ++signature_index;
+        entries.push_back(entry);
     }
 
     if (options.json_output) {
@@ -415,48 +378,15 @@ std::vector<signature::VerifiedSignature> verify_signatures(const std::string& i
     DocumentGuard document;
     THROW_IF_NOT_SUCCESS(Document_Open(input_path.c_str(), document.out()), "Failed to open document");
 
-    CatalogGuard catalog;
-    THROW_IF_NOT_SUCCESS(Document_GetCatalog(document, catalog.out()), "Failed to get catalog");
-
-    InteractiveFormGuard interactive_form;
-    error_type form_result = Catalog_GetAcroForm(catalog, interactive_form.out());
-    if (is_absent(form_result)) {
-        return entries;
-    }
-
-    THROW_IF_NOT_SUCCESS(form_result, "Failed to get interactive form");
-
-    FieldCollectionGuard fields;
-    THROW_IF_NOT_SUCCESS(InteractiveForm_GetFields(interactive_form, fields.out()), "Failed to get fields");
-
-    size_type field_count = 0;
-    THROW_IF_NOT_SUCCESS(FieldCollection_GetSize(fields, &field_count), "Failed to get field count");
-
+    signature::SignatureFieldFinder finder;
+    auto signature_fields = finder.FindSignedFields(document);
     signature::SignatureVerifier verifier(input_path, std::move(document), std::move(certificate_store),
         std::move(settings));
     int signature_index = 0;
 
-    for (size_type i = 0; i < field_count; i++) {
-        FieldGuard field;
-        THROW_IF_NOT_SUCCESS(FieldCollection_At(fields, i, field.out()), "Failed to get field");
-
-        FieldType field_type = FieldType_Undefined;
-        THROW_IF_NOT_SUCCESS(Field_GetType(field, &field_type), "Failed to get field type");
-
-        if (field_type != FieldType_Signature) {
-            continue;
-        }
-
-        SignatureFieldGuard signature_field;
-        THROW_IF_NOT_SUCCESS(SignatureField_FromField(field, signature_field.out()), "Failed to convert to signature field");
-
+    for (const auto& signature_field : signature_fields) {
         DigitalSignatureGuard signature;
-        error_type signature_result = SignatureField_GetValue(signature_field, signature.out());
-        if (is_absent(signature_result)) {
-            continue;
-        }
-
-        THROW_IF_NOT_SUCCESS(signature_result, "Failed to get signature value");
+        THROW_IF_NOT_SUCCESS(SignatureField_GetValue(signature_field, signature.out()), "Failed to get signature value");
 
         auto entry = verifier.Verify(signature);
         entry.index = ++signature_index;

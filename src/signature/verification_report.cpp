@@ -1,5 +1,8 @@
 #include "signature/verification_report.h"
 #include "utils/json.h"
+#include "utils/unicode_utils.h"
+
+#include <sstream>
 
 namespace vanillapdf {
 namespace cli {
@@ -85,7 +88,8 @@ void VerificationReport::WriteSignatureText(std::ostream& output, const Verified
     output << "Signature #" << signature.index << ":\n";
     output << "  Status: " << GetStatusName(signature.status) << "\n";
     if (!signature.message.empty()) {
-        output << "  Message: " << signature.message << "\n";
+        auto message = FormatMessageText(signature.message);
+        output << "  Message: " << message << "\n";
     }
 
     output << "  Signature valid: " << FormatFlagText(signature.is_signature_valid) << "\n";
@@ -93,7 +97,8 @@ void VerificationReport::WriteSignatureText(std::ostream& output, const Verified
     output << "  Covers whole document: " << FormatCoverageText(signature.coverage) << "\n";
     output << "  Certificate trusted: " << FormatFlagText(signature.is_certificate_trusted) << "\n";
     if (!signature.signer.empty()) {
-        output << "  Signer: " << signature.signer << "\n";
+        auto escaped_signer = UnicodeUtils::EscapeControlCharacters(signature.signer);
+        output << "  Signer: " << escaped_signer << "\n";
     }
 }
 
@@ -108,6 +113,7 @@ void VerificationReport::WriteSignatureJSON(std::ostream& output, const Verified
 
     output << "      \"signature_valid\": " << FormatFlagJSON(signature.is_signature_valid) << ",\n";
     output << "      \"document_intact\": " << FormatFlagJSON(signature.is_document_intact) << ",\n";
+    output << "      \"coverage\": " << GetCoverageJSON(signature.coverage) << ",\n";
     output << "      \"covers_whole_document\": " << FormatCoverageJSON(signature.coverage) << ",\n";
     output << "      \"certificate_trusted\": " << FormatFlagJSON(signature.is_certificate_trusted);
     if (!signature.signer.empty()) {
@@ -132,6 +138,31 @@ const char* VerificationReport::GetStatusName(VerificationStatus status) {
         case VerificationStatus::Unknown:                return "Unknown";
         default:                                         return "Undefined";
     }
+}
+
+const char* VerificationReport::GetCoverageJSON(SignatureCoverage coverage) {
+    switch (coverage) {
+        case SignatureCoverage::WholeDocument:   return "\"whole_document\"";
+        case SignatureCoverage::EarlierRevision: return "\"earlier_revision\"";
+        case SignatureCoverage::Partial:         return "\"partial\"";
+        default:                                 return "null";
+    }
+}
+
+std::string VerificationReport::FormatMessageText(const std::string& message) {
+    std::istringstream lines(message);
+    std::string result;
+    std::string line;
+
+    while (std::getline(lines, line)) {
+        if (!result.empty()) {
+            result += ", ";
+        }
+
+        result += UnicodeUtils::EscapeControlCharacters(line);
+    }
+
+    return result;
 }
 
 const char* VerificationReport::FormatFlagText(bool value) {

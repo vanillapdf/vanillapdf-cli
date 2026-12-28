@@ -5,11 +5,13 @@
 - `src/main.cpp` - registers the commands, parses the arguments and reports errors
 - `src/commands/` - one file per command, declared in `commands.h`
 - `src/text/` - text extraction, used by `extract-text`
+- `src/signature/` - finding and verifying signatures, used by `sign`
 - `src/utils/` - helpers shared by the commands
 - `tests/` - see `testing.md`
 - `docs/` - the user documentation, published on Read the Docs
 
-Everything is in the namespace `vanillapdf::cli`, text extraction in `vanillapdf::cli::text`.
+Everything is in the namespace `vanillapdf::cli`, text extraction in `vanillapdf::cli::text` and signatures in
+`vanillapdf::cli::signature`.
 
 ## Commands
 
@@ -43,6 +45,13 @@ Look here before writing a new one.
 | `math_utils.h` | `MathUtils`: arithmetic that reports overflows |
 | `json.h` | `json_escape` |
 | `page_range.h` | `resolve_page_range` for `-p` / `--pages` |
+
+## Signatures (`src/signature/`)
+
+- `SignatureFieldFinder` finds the signed fields, `SignatureVerifier` verifies one of them, and `VerificationReport`
+  writes the results as text or JSON.
+- `ByteRangeUtils` and `SignatureCoverageUtils` check which parts of the file are signed, without the C API.
+- Never leave out a signature silently: scripts take exit code 0 as proof that all of them are valid.
 
 ## Text Extraction (`src/text/`)
 

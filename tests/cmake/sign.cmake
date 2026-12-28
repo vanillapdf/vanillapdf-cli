@@ -95,23 +95,69 @@ add_test(NAME cli_sign_verify_new_signature
             --no-system-certs --skip-cert-validation)
 set_tests_properties(cli_sign_verify_new_signature PROPERTIES FIXTURES_REQUIRED SIGNED_FOR_LIST)
 
-# Verify a file written by scripts/make_sign_fixtures.py. CTest does not check the exit
-# code when it matches the output, so there is a test for each.
-#
-#   add_sign_verify_test(<file> <VALID|INVALID> <expected output>)
-function(add_sign_verify_test file validity expected)
-    set(arguments sign verify "${CLI_FIXTURES}/sign/${file}.pdf" --no-system-certs --skip-cert-validation)
+# Files written by scripts/make_sign_fixtures.py. CTest does not check the exit code when it
+# matches the output, so there is a test for each.
 
-    add_test(NAME cli_sign_verify_${file}_output COMMAND vanillapdf-cli ${arguments})
-    set_tests_properties(cli_sign_verify_${file}_output PROPERTIES PASS_REGULAR_EXPRESSION "${expected}")
+add_test(NAME cli_sign_verify_signed
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/signed.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_signed PROPERTIES
+    PASS_REGULAR_EXPRESSION "Covers whole document: yes")
+add_test(NAME cli_sign_verify_signed_exit_code
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/signed.pdf"
+            --no-system-certs --skip-cert-validation)
 
-    add_test(NAME cli_sign_verify_${file}_exit_code COMMAND vanillapdf-cli ${arguments})
-    if(validity STREQUAL "INVALID")
-        set_tests_properties(cli_sign_verify_${file}_exit_code PROPERTIES WILL_FAIL TRUE)
-    endif()
-endfunction()
+add_test(NAME cli_sign_verify_added_later
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/added_later.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_added_later PROPERTIES
+    PASS_REGULAR_EXPRESSION "the document was changed after the last signature")
+add_test(NAME cli_sign_verify_added_later_exit_code
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/added_later.pdf"
+            --no-system-certs --skip-cert-validation)
 
-add_sign_verify_test(signed VALID "Covers whole document: yes")
-add_sign_verify_test(added_later VALID "the document was changed after the last signature")
-add_sign_verify_test(changed_content INVALID "Document intact: no")
-add_sign_verify_test(invalid_range INVALID "The signature has an invalid byte range")
+add_test(NAME cli_sign_verify_changed_content
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/changed_content.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_changed_content PROPERTIES
+    PASS_REGULAR_EXPRESSION "Document intact: no")
+add_test(NAME cli_sign_verify_changed_content_exit_code
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/changed_content.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_changed_content_exit_code PROPERTIES WILL_FAIL TRUE)
+
+add_test(NAME cli_sign_verify_invalid_range
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/invalid_range.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_invalid_range PROPERTIES
+    PASS_REGULAR_EXPRESSION "The signature has an invalid byte range")
+add_test(NAME cli_sign_verify_invalid_range_exit_code
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/invalid_range.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_invalid_range_exit_code PROPERTIES WILL_FAIL TRUE)
+
+# The signature field is below another field. The signature is not valid, as moving the field changed
+# the file. If it was not found, the command would succeed.
+add_test(NAME cli_sign_verify_nested
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/nested.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_nested PROPERTIES
+    PASS_REGULAR_EXPRESSION "Signature valid: no")
+add_test(NAME cli_sign_verify_nested_exit_code
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/nested.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_nested_exit_code PROPERTIES WILL_FAIL TRUE)
+
+# The parent field is also its own child
+add_test(NAME cli_sign_verify_nested_loop
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/nested_loop.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_nested_loop PROPERTIES
+    PASS_REGULAR_EXPRESSION "Signature valid: no")
+add_test(NAME cli_sign_verify_nested_loop_exit_code
+    COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/sign/nested_loop.pdf"
+            --no-system-certs --skip-cert-validation)
+set_tests_properties(cli_sign_verify_nested_loop_exit_code PROPERTIES WILL_FAIL TRUE)
+
+add_test(NAME cli_sign_list_nested COMMAND vanillapdf-cli sign list "${CLI_FIXTURES}/sign/nested.pdf")
+set_tests_properties(cli_sign_list_nested PROPERTIES PASS_REGULAR_EXPRESSION "Signatures: 1")

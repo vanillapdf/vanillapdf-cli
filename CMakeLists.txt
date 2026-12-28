@@ -79,6 +79,8 @@ add_executable(vanillapdf-cli
     src/signature/signature_coverage.h
     src/signature/signature_coverage_utils.h
     src/signature/signature_coverage_utils.cpp
+    src/signature/signature_field_finder.h
+    src/signature/signature_field_finder.cpp
     src/signature/signature_verifier.h
     src/signature/signature_verifier.cpp
     src/signature/signed_range.h

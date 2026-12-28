@@ -37,6 +37,11 @@ private:
     static void WriteSignatureJSON(std::ostream& output, const VerifiedSignature& signature);
 
     static const char* GetStatusName(VerificationStatus status);
+    static const char* GetCoverageJSON(SignatureCoverage coverage);
+
+    // On a single line, as messages with an error of OpenSSL have several
+    static std::string FormatMessageText(const std::string& message);
+
     static const char* FormatFlagText(bool value);
     static const char* FormatFlagJSON(bool value);
     static const char* FormatCoverageText(SignatureCoverage coverage);

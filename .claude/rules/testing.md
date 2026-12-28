@@ -52,6 +52,10 @@ set_tests_properties(cli_split_no_args PROPERTIES WILL_FAIL TRUE)
 - Small files made for one test are in `tests/fixtures/` and committed. A Python script in `scripts/` writes
   them (`make_text_fixtures.py`), so that it is clear what is in them and they can be changed. It is only run to
   change a file, not by the tests.
+- Use [pikepdf](https://github.com/pikepdf/pikepdf) in these scripts to create or change PDF files, not regular
+  expressions or a PDF writer of your own. `make_text_fixtures.py` is older than this rule.
+- pikepdf writes the whole file again. Change the bytes directly only where that would defeat the test: for
+  damaged files, or when the rest of a signed file has to stay the same. Say so in the script.
 - Running a script again must not change the other files, unless they contain something like a time.
 - Real documents belong in [vanillapdf-testdata](https://github.com/vanillapdf/vanillapdf-testdata), which
   records their source and license. So do files that the library and its bindings should test too.

@@ -51,6 +51,7 @@ set(TEXT_PARSER_SOURCES
 )
 
 add_executable(unit_tests
+    unit/byte_range_utils_test.cpp
     unit/cff_test.cpp
     unit/cmap_parser_test.cpp
     unit/cmap_test.cpp
@@ -65,7 +66,7 @@ add_executable(unit_tests
     unit/number_utils_test.cpp
     unit/page_range_test.cpp
     unit/predefined_cmaps_test.cpp
-    unit/signature_coverage_test.cpp
+    unit/signature_coverage_utils_test.cpp
     unit/text_renderer_test.cpp
     unit/text_tables_test.cpp
     unit/text_writer_test.cpp

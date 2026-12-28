@@ -100,6 +100,36 @@ TEST(VerificationReport, WritesText) {
         "  Signer: Test\n");
 }
 
+// A signer could otherwise add lines that look like another signature
+TEST(VerificationReport, EscapesControlCharactersInText) {
+    auto signature = CreateSignature(1, SignatureCoverage::WholeDocument);
+    signature.message = "First\nSecond \x1B[2J\n";
+    signature.signer = "Test\nSignature #2:";
+
+    std::ostringstream output;
+    CreateReport({signature}).WriteText(output);
+    auto text = output.str();
+    EXPECT_NE(text.find("  Message: First, Second \\x1B[2J\n"), std::string::npos);
+    EXPECT_NE(text.find("  Signer: Test\\x0ASignature #2:\n"), std::string::npos);
+}
+
+TEST(VerificationReport, WritesTheCoverageAsJSON) {
+    auto whole = CreateSignature(1, SignatureCoverage::WholeDocument);
+    auto earlier = CreateSignature(2, SignatureCoverage::EarlierRevision);
+    auto partial = CreateSignature(3, SignatureCoverage::Partial);
+    auto unknown = CreateSignature(4, SignatureCoverage::Undefined);
+
+    std::ostringstream output;
+    CreateReport({whole, earlier, partial, unknown}).WriteJSON(output);
+    auto parsed = nlohmann::json::parse(output.str());
+    auto signatures = parsed["signatures"];
+
+    EXPECT_EQ(signatures[0]["coverage"], "whole_document");
+    EXPECT_EQ(signatures[1]["coverage"], "earlier_revision");
+    EXPECT_EQ(signatures[2]["coverage"], "partial");
+    EXPECT_TRUE(signatures[3]["coverage"].is_null());
+}
+
 TEST(VerificationReport, WritesValidJSON) {
     auto signature = CreateSignature(1, SignatureCoverage::EarlierRevision);
     signature.signer = "A \"quoted\" name\n";
