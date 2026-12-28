@@ -2,6 +2,9 @@
 # Sign a PDF with a PKCS#12 certificate, then verify the resulting signature.
 #
 # Usage: ./sign-and-verify.sh <input.pdf> <key.p12> [key-password]
+#
+# The script ends with exit code 1 when the certificate is not trusted, such as a self-signed one.
+# To only check the signature, add --skip-cert-validation to "sign verify".
 set -eu
 
 if [ "$#" -lt 2 ] || [ "$1" = "--help" ]; then
