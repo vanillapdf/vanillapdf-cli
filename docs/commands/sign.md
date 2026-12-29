@@ -95,7 +95,8 @@ Signatures: 1
 ```
 
 For each signature the Name, Reason, Location, Contact, and Signing Time (`/M`,
-formatted as ISO 8601) are shown; fields not present are omitted. A signature
+formatted as ISO 8601) are shown; fields not present are omitted. Control characters
+are shown as `\x` and two digits. A signature
 that cannot be read is reported as an error entry and does not abort the listing.
 
 ### JSON output

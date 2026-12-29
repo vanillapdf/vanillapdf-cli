@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the PDF files used by the info tests.
+"""Write the PDF files used by the info and metadata tests.
 
 Usage: make_info_fixtures.py [<output directory>]
 
@@ -23,6 +23,14 @@ def write_document(path, title):
         pdf.save(path, static_id=True)
 
 
+def write_info_stream(path):
+    """Write a damaged document, whose information dictionary is a stream."""
+    with pikepdf.new() as pdf:
+        pdf.add_blank_page()
+        pdf.trailer.Info = pdf.make_stream(b"Not an information dictionary")
+        pdf.save(path, static_id=True)
+
+
 def main():
     if len(sys.argv) > 2:
         sys.exit(__doc__)
@@ -32,6 +40,7 @@ def main():
     # Starts like UTF-8, but contains an invalid byte
     write_document(output / "invalid_title.pdf", b"\xef\xbb\xbfA\xffB")
     write_document(output / "empty_title.pdf", b"")
+    write_info_stream(output / "info_stream.pdf")
 
 
 if __name__ == "__main__":

@@ -8,6 +8,8 @@
 #include "utils/input_document.h"
 #include "utils/json_utils.h"
 #include "utils/output_path.h"
+#include "utils/text_string_utils.h"
+#include "utils/unicode_utils.h"
 
 #include <CLI/CLI.hpp>
 #include <fmt/format.h>
@@ -138,8 +140,7 @@ void set_optional_signature_string(DocumentSignatureSettingsHandle* settings, co
         return;
     }
 
-    LiteralStringObjectGuard literal_string;
-    THROW_IF_NOT_SUCCESS(LiteralStringObject_CreateFromDecodedString(value.c_str(), literal_string.out()), context);
+    auto literal_string = TextStringUtils::CreateString(value);
     THROW_IF_NOT_SUCCESS(setter(settings, literal_string), context);
 }
 
@@ -276,13 +277,15 @@ void print_list_text(const std::string& file, const std::vector<SignatureListEnt
     for (const auto& entry : entries) {
         std::cout << "Signature #" << entry.index << ":\n";
         if (entry.error.has_value()) {
-            std::cout << "    <error: " << entry.error.value() << ">\n";
+            auto escaped_error = UnicodeUtils::EscapeControlCharacters(entry.error.value());
+            std::cout << "    <error: " << escaped_error << ">\n";
             continue;
         }
 
         for (int i = 0; i < SIGNATURE_FIELD_COUNT; i++) {
             if (entry.values[i].has_value()) {
-                std::cout << "    " << SIGNATURE_FIELDS[i].label << ": " << entry.values[i].value() << "\n";
+                auto escaped_value = UnicodeUtils::EscapeControlCharacters(entry.values[i].value());
+                std::cout << "    " << SIGNATURE_FIELDS[i].label << ": " << escaped_value << "\n";
             }
         }
 

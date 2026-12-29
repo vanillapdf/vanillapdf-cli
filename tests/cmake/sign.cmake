@@ -79,6 +79,19 @@ set_tests_properties(cli_sign_add_metadata_roundtrip PROPERTIES
     FIXTURES_REQUIRED SIGNED_META
     PASS_REGULAR_EXPRESSION "Name: Jane Smith")
 
+# Text outside ASCII
+add_test(NAME cli_sign_add_unicode
+    COMMAND vanillapdf-cli sign add "${CLI_FIXTURES}/minimal.pdf"
+            -o "${CMAKE_BINARY_DIR}/test_sign_unicode.pdf" -k "${SIGN_TEST_KEY}"
+            --name "José" --reason "日本語" --location "Köln")
+set_tests_properties(cli_sign_add_unicode PROPERTIES FIXTURES_SETUP SIGNED_UNICODE)
+
+add_test(NAME cli_sign_list_unicode
+    COMMAND vanillapdf-cli sign list "${CMAKE_BINARY_DIR}/test_sign_unicode.pdf")
+set_tests_properties(cli_sign_list_unicode PROPERTIES
+    FIXTURES_REQUIRED SIGNED_UNICODE
+    PASS_REGULAR_EXPRESSION "Name: José.*Reason: 日本語.*Location: Köln")
+
 # A document without a form has no signatures, which is not an error
 add_test(NAME cli_sign_verify_unsigned COMMAND vanillapdf-cli sign verify "${CLI_FIXTURES}/minimal.pdf")
 add_test(NAME cli_sign_list_unsigned COMMAND vanillapdf-cli sign list "${CLI_FIXTURES}/minimal.pdf")
@@ -177,6 +190,17 @@ add_test(NAME cli_sign_verify_second
     COMMAND vanillapdf-cli sign verify "${CMAKE_BINARY_DIR}/test_sign_second.pdf"
             --no-system-certs --skip-cert-validation)
 set_tests_properties(cli_sign_verify_second PROPERTIES FIXTURES_REQUIRED SIGNED_TWICE)
+
+# Control characters must not reach the terminal
+string(ASCII 27 ESCAPE_CHARACTER)
+add_test(NAME cli_sign_add_control
+    COMMAND vanillapdf-cli sign add "${CLI_FIXTURES}/minimal.pdf"
+            -o "${CMAKE_BINARY_DIR}/test_sign_control.pdf" -k "${SIGN_TEST_KEY}" --name "A${ESCAPE_CHARACTER}B")
+set_tests_properties(cli_sign_add_control PROPERTIES FIXTURES_SETUP SIGNED_CONTROL)
+
+add_test(NAME cli_sign_list_control COMMAND vanillapdf-cli sign list "${CMAKE_BINARY_DIR}/test_sign_control.pdf")
+set_tests_properties(cli_sign_list_control PROPERTIES
+    FIXTURES_REQUIRED SIGNED_CONTROL PASS_REGULAR_EXPRESSION "Name: A.x1BB")
 
 # Encrypted documents. Encrypting a signed document breaks its signature, but it is still found.
 add_test(NAME cli_sign_encrypt_signed

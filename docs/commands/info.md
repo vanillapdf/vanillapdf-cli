@@ -34,7 +34,8 @@ Creator:   LibreOffice
 Producer:  vanillapdf 2.2.0
 ```
 
-Fields not present in the document are shown as `N/A`.
+Fields not present in the document are shown as `N/A`. Control characters are shown
+as `\x` and two digits.
 
 ## JSON output
 

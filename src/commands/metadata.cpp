@@ -1,7 +1,9 @@
 #include "commands/commands.h"
 #include "utils/error.h"
 #include "utils/handle_guard.h"
+#include "utils/object_utils.h"
 #include "utils/output_path.h"
+#include "utils/text_string_utils.h"
 
 #include <CLI/CLI.hpp>
 #include <fmt/chrono.h>
@@ -11,7 +13,6 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <utility>
 
 namespace vanillapdf {
 namespace cli {
@@ -58,53 +59,20 @@ std::string current_pdf_date() {
     return fmt::format("D:{:%Y%m%d%H%M%S}+00'00'", current_time_utc);
 }
 
-// Resolve a trailer entry (a direct dictionary or an indirect reference to one)
-// to its underlying dictionary object
-DictionaryObjectGuard resolve_dictionary(ObjectHandle* object) {
-    ObjectType object_type = ObjectType_Undefined;
-    THROW_IF_NOT_SUCCESS(Object_GetObjectType(object, &object_type), "Failed to get object type");
-
-    DictionaryObjectGuard dictionary;
-
-    if (object_type == ObjectType_IndirectReference) {
-        IndirectReferenceObjectGuard reference;
-        THROW_IF_NOT_SUCCESS(IndirectReferenceObject_FromObject(object, reference.out()), "Failed to read reference");
-
-        ObjectGuard referenced_object;
-        THROW_IF_NOT_SUCCESS(IndirectReferenceObject_GetReferencedObject(reference, referenced_object.out()),
-            "Failed to resolve reference");
-
-        THROW_IF_NOT_SUCCESS(DictionaryObject_FromObject(referenced_object, dictionary.out()),
-            "Info entry does not reference a dictionary");
-
-        return dictionary;
-    }
-
-    THROW_IF_NOT_SUCCESS(DictionaryObject_FromObject(object, dictionary.out()), "Info entry is not a dictionary");
-    return dictionary;
-}
-
-// Locate the document information dictionary. The chain is ordered newest-first,
-// so the first trailer holding an /Info entry wins. If no trailer has one, create
-// a fresh Info dictionary, register it as a new indirect object, and link it from
-// the newest trailer.
-DictionaryObjectGuard get_or_create_info(FileHandle* file) {
+// Find the document information dictionary, or return an empty guard. The chain is
+// ordered newest-first, so the first trailer holding an /Info entry wins.
+DictionaryObjectGuard find_info(FileHandle* file) {
     XrefChainGuard xref_chain;
     THROW_IF_NOT_SUCCESS(File_XrefChain(file, xref_chain.out()), "Failed to get xref chain");
 
     XrefChainIteratorGuard xref_iterator;
     THROW_IF_NOT_SUCCESS(XrefChain_GetIterator(xref_chain, xref_iterator.out()), "Failed to iterate xref chain");
 
-    NameObjectGuard info_key;
-    THROW_IF_NOT_SUCCESS(NameObject_CreateFromDecodedString("Info", info_key.out()), "Failed to create Info name");
-
-    DictionaryObjectGuard newest_trailer;
-
     while (true) {
         boolean_type iterator_valid = VANILLAPDF_RV_FALSE;
         THROW_IF_NOT_SUCCESS(XrefChainIterator_IsValid(xref_iterator, &iterator_valid), "Failed to check iterator");
         if (iterator_valid != VANILLAPDF_RV_TRUE) {
-            break;
+            return DictionaryObjectGuard();
         }
 
         XrefGuard xref;
@@ -113,62 +81,31 @@ DictionaryObjectGuard get_or_create_info(FileHandle* file) {
         DictionaryObjectGuard trailer;
         THROW_IF_NOT_SUCCESS(Xref_GetTrailerDictionary(xref, trailer.out()), "Failed to get trailer");
 
-        boolean_type info_found = VANILLAPDF_RV_FALSE;
-        ObjectGuard info_object;
-        THROW_IF_NOT_SUCCESS(DictionaryObject_TryFind(trailer, info_key, &info_found, info_object.out()),
-            "Failed to look up Info entry");
-
-        if (info_found == VANILLAPDF_RV_TRUE) {
-            return resolve_dictionary(info_object);
-        }
-
-        // Remember the newest trailer as the place to attach a new Info dictionary.
-        // The guard is move-only, so std::move is mandatory here.
-        if (!newest_trailer) {
-            newest_trailer = std::move(trailer);
+        // In a damaged document the entry can lead to any object, even to a stream
+        auto info_object = ObjectUtils::FindObject(trailer, "Info");
+        DictionaryObjectGuard info_dictionary;
+        if (info_object
+            && DictionaryObject_FromObject(info_object, info_dictionary.out()) == VANILLAPDF_ERROR_SUCCESS) {
+            return info_dictionary;
         }
 
         THROW_IF_NOT_SUCCESS(XrefChainIterator_Next(xref_iterator), "Failed to advance iterator");
     }
+}
 
-    if (!newest_trailer) {
-        throw PdfException(VANILLAPDF_ERROR_GENERAL, "Document has no trailer dictionary");
+// DocumentInfo has no function to remove a field, so the fields are changed in the dictionary
+DictionaryObjectGuard get_or_create_info(FileHandle* file, DocumentHandle* document) {
+    auto info_dictionary = find_info(file);
+    if (info_dictionary) {
+        return info_dictionary;
     }
 
-    // No Info dictionary present: create one and register it as a new indirect object
-    DictionaryObjectGuard info_dictionary;
-    THROW_IF_NOT_SUCCESS(DictionaryObject_Create(info_dictionary.out()), "Failed to create Info dictionary");
+    DocumentInfoGuard document_info;
+    THROW_IF_NOT_SUCCESS(DocumentInfo_CreateFromDocument(document, document_info.out()),
+        "Failed to create document information");
+    THROW_IF_NOT_SUCCESS(Document_SetDocumentInfo(document, document_info), "Failed to set document information");
 
-    ObjectGuard info_dictionary_object;
-    THROW_IF_NOT_SUCCESS(DictionaryObject_ToObject(info_dictionary, info_dictionary_object.out()),
-        "Failed to convert Info dictionary");
-
-    XrefUsedEntryGuard xref_entry;
-    THROW_IF_NOT_SUCCESS(File_AllocateNewEntry(file, xref_entry.out()), "Failed to allocate new object entry");
-    THROW_IF_NOT_SUCCESS(XrefUsedEntry_SetReference(xref_entry, info_dictionary_object),
-        "Failed to register Info object");
-
-    biguint_type object_number = 0;
-    ushort_type generation_number = 0;
-    THROW_IF_NOT_SUCCESS(XrefUsedEntry_GetObjectNumber(xref_entry, &object_number), "Failed to read object number");
-    THROW_IF_NOT_SUCCESS(XrefUsedEntry_GetGenerationNumber(xref_entry, &generation_number),
-        "Failed to read generation number");
-
-    // Link the new object from the trailer as an indirect reference
-    IndirectReferenceObjectGuard info_reference;
-    THROW_IF_NOT_SUCCESS(IndirectReferenceObject_Create(info_reference.out()), "Failed to create Info reference");
-    THROW_IF_NOT_SUCCESS(IndirectReferenceObject_SetObjectNumber(info_reference, object_number),
-        "Failed to set reference number");
-    THROW_IF_NOT_SUCCESS(IndirectReferenceObject_SetGenerationNumber(info_reference, generation_number),
-        "Failed to set reference generation");
-
-    ObjectGuard info_reference_object;
-    THROW_IF_NOT_SUCCESS(IndirectReferenceObject_ToObject(info_reference, info_reference_object.out()),
-        "Failed to convert Info reference");
-    THROW_IF_NOT_SUCCESS(DictionaryObject_Insert(newest_trailer, info_key, info_reference_object, VANILLAPDF_RV_TRUE),
-        "Failed to link Info dictionary into trailer");
-
-    return info_dictionary;
+    return find_info(file);
 }
 
 // Set a literal-string entry in the info dictionary, or remove it when the value
@@ -183,9 +120,7 @@ void apply_field(DictionaryObjectHandle* info_dictionary, const char* key, const
         return;
     }
 
-    LiteralStringObjectGuard literal_string;
-    THROW_IF_NOT_SUCCESS(LiteralStringObject_CreateFromDecodedString(value.c_str(), literal_string.out()),
-        "Failed to create string value");
+    auto literal_string = TextStringUtils::CreateString(value);
 
     StringObjectGuard string_object;
     THROW_IF_NOT_SUCCESS(LiteralStringObject_ToStringObject(literal_string, string_object.out()),
@@ -219,7 +154,7 @@ int process_metadata_set(const MetadataOptions& options) {
         THROW_IF_NOT_SUCCESS(File_SetEncryptionPassword(file, options.password.c_str()), "Failed to set password");
     }
 
-    auto info_dictionary = get_or_create_info(file);
+    auto info_dictionary = get_or_create_info(file, document);
 
     for (const auto& field : METADATA_FIELDS) {
         const auto& value = options.*(field.member);

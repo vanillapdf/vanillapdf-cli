@@ -75,3 +75,42 @@ add_test(NAME cli_metadata_set_encrypted_wrong_password
             -o "${CMAKE_BINARY_DIR}/test_metadata_enc_wrong.pdf" -p wrongpw --title "Nope")
 set_tests_properties(cli_metadata_set_encrypted_wrong_password PROPERTIES
     FIXTURES_REQUIRED ENCRYPTED_AES256 WILL_FAIL TRUE)
+
+# Text outside ASCII: the title fits in PDFDocEncoding, the author needs UTF-16
+add_test(NAME cli_metadata_set_unicode
+    COMMAND vanillapdf-cli metadata set "${CLI_FIXTURES}/minimal.pdf"
+            -o "${CMAKE_BINARY_DIR}/test_metadata_unicode.pdf"
+            --title "José €" --author "日本語 😀")
+set_tests_properties(cli_metadata_set_unicode PROPERTIES FIXTURES_SETUP METADATA_UNICODE)
+
+add_test(NAME cli_metadata_unicode_title
+    COMMAND vanillapdf-cli info "${CMAKE_BINARY_DIR}/test_metadata_unicode.pdf")
+set_tests_properties(cli_metadata_unicode_title PROPERTIES
+    FIXTURES_REQUIRED METADATA_UNICODE PASS_REGULAR_EXPRESSION "Title: José €")
+
+add_test(NAME cli_metadata_unicode_author
+    COMMAND vanillapdf-cli info "${CMAKE_BINARY_DIR}/test_metadata_unicode.pdf")
+set_tests_properties(cli_metadata_unicode_author PROPERTIES
+    FIXTURES_REQUIRED METADATA_UNICODE PASS_REGULAR_EXPRESSION "Author: 日本語 😀")
+
+# The information dictionary is a stream, which belongs to something else and must not be changed
+add_test(NAME cli_metadata_set_info_stream
+    COMMAND vanillapdf-cli metadata set "${CLI_FIXTURES}/info_stream.pdf"
+            -o "${CMAKE_BINARY_DIR}/test_metadata_info_stream.pdf" --title "New Title")
+set_tests_properties(cli_metadata_set_info_stream PROPERTIES FIXTURES_SETUP METADATA_INFO_STREAM)
+
+add_test(NAME cli_metadata_info_stream_title
+    COMMAND vanillapdf-cli info "${CMAKE_BINARY_DIR}/test_metadata_info_stream.pdf")
+set_tests_properties(cli_metadata_info_stream_title PROPERTIES
+    FIXTURES_REQUIRED METADATA_INFO_STREAM PASS_REGULAR_EXPRESSION "Title: New Title")
+
+# Control characters must not reach the terminal
+string(ASCII 27 ESCAPE_CHARACTER)
+add_test(NAME cli_metadata_set_control
+    COMMAND vanillapdf-cli metadata set "${CLI_FIXTURES}/minimal.pdf"
+            -o "${CMAKE_BINARY_DIR}/test_metadata_control.pdf" --title "A${ESCAPE_CHARACTER}B")
+set_tests_properties(cli_metadata_set_control PROPERTIES FIXTURES_SETUP METADATA_CONTROL)
+
+add_test(NAME cli_info_control COMMAND vanillapdf-cli info "${CMAKE_BINARY_DIR}/test_metadata_control.pdf")
+set_tests_properties(cli_info_control PROPERTIES
+    FIXTURES_REQUIRED METADATA_CONTROL PASS_REGULAR_EXPRESSION "Title: A.x1BB")

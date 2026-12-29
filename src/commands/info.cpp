@@ -4,6 +4,7 @@
 #include "utils/handle_guard.h"
 #include "utils/input_document.h"
 #include "utils/json_utils.h"
+#include "utils/unicode_utils.h"
 
 #include <CLI/CLI.hpp>
 #include <nlohmann/json.hpp>
@@ -53,7 +54,8 @@ void print_optional_field(DocumentInfoHandle* document_info, const InfoField& fi
 
     if (result == VANILLAPDF_ERROR_SUCCESS) {
         auto value = to_string_utf8(text);
-        std::cout << field.label << ": " << value << "\n";
+        auto escaped_value = UnicodeUtils::EscapeControlCharacters(value);
+        std::cout << field.label << ": " << escaped_value << "\n";
         return;
     }
 
